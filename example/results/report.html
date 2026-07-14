@@ -1,0 +1,1986 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CORASON — ctg2_515</title>
+<style>
+/* Three states. `auto` is the absence of data-theme, so an untouched page still
+   follows the OS; the explicit rules must outrank the media query, hence the
+   [data-theme] attribute selectors and their ordering. */
+:root, :root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff; --fg: #1a1a1a; --muted: #666; --line: #d8d8d8;
+  --panel: #f7f7f7; --accent: #2b6cb0; --warn: #8a6d00; --warn-bg: #fff8e1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #16181d; --fg: #e6e6e6; --muted: #9aa0a6; --line: #343841;
+    --panel: #1e2128; --accent: #7fb2f0; --warn: #e0c169; --warn-bg: #2a2416;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #16181d; --fg: #e6e6e6; --muted: #9aa0a6; --line: #343841;
+  --panel: #1e2128; --accent: #7fb2f0; --warn: #e0c169; --warn-bg: #2a2416;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 2rem 1.5rem 4rem; background: var(--bg); color: var(--fg);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 1500px; margin: 0 auto; }
+h1 { font-size: 1.35rem; margin: 0; letter-spacing: .02em; }
+h2 { font-size: 1rem; margin: 2rem 0 .6rem; }
+.hint { color: var(--muted); font-size: .85rem; margin: .2rem 0 .8rem; }
+
+.title { display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; margin-bottom: .75rem; }
+.theme { display: inline-flex; border: 1px solid var(--line); border-radius: 5px;
+  overflow: hidden; background: var(--panel); }
+.theme-btn { padding: .2rem .5rem; border: none; background: none; color: var(--muted);
+  font: inherit; font-size: .9rem; line-height: 1.4; cursor: pointer; }
+.theme-btn + .theme-btn { border-left: 1px solid var(--line); }
+.theme-btn:hover { color: var(--fg); }
+.theme-btn[aria-pressed="true"] { background: var(--bg); color: var(--accent); }
+.theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.facts { display: flex; flex-wrap: wrap; gap: 0 2rem; margin: 0; }
+.fact dt { color: var(--muted); font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .06em; }
+.fact dd { margin: 0 0 .5rem; font-variant-numeric: tabular-nums; }
+.method { color: var(--muted); font-size: .85rem; margin: .4rem 0 0; }
+.badge { display: inline-block; padding: .1rem .45rem; margin-right: .5rem;
+  border: 1px solid var(--line); border-radius: 3px; background: var(--panel);
+  color: var(--fg); font-size: .75rem; }
+
+.figure-wrap { overflow-x: auto; margin: 1.25rem 0; padding-bottom: .5rem; }
+svg#figure { display: block; }
+.tree line { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+.axis { stroke: var(--line); stroke-width: 1; }
+.label { fill: var(--fg); font-size: 12.5px; }
+.row.reference .label { font-weight: 650; }
+.flag { fill: var(--muted); font-size: 12px; cursor: help; }
+
+.key { list-style: none; margin: .3rem 0 0; padding: 0; color: var(--muted);
+  font-size: .82rem; }
+.key li { margin: .15rem 0; }
+.key .glyph { display: inline-block; width: 1.3em; color: var(--fg); }
+
+.gene { stroke-width: 1; cursor: pointer; transition: fill-opacity .12s ease; }
+.gene.anchor { stroke-width: 2.2; stroke: var(--fg); }
+svg#figure.has-selection .gene:not(.match) { fill-opacity: .08 !important; stroke-opacity: .25; }
+.gene.match { stroke-width: 2; }
+
+.swatches { display: grid; gap: .25rem;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.swatch { display: flex; align-items: center; gap: .5rem; padding: .3rem .45rem;
+  border: 1px solid transparent; border-radius: 4px; background: none;
+  color: inherit; font: inherit; font-size: .84rem; text-align: left; cursor: pointer; }
+.swatch:hover { background: var(--panel); }
+.swatch[aria-pressed="true"] { border-color: var(--accent); background: var(--panel); }
+.chip { width: 15px; height: 15px; border-radius: 3px; border: 1px solid;
+  flex: none; }
+.chip-id { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.6em; }
+.chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.chip-freq { color: var(--muted); font-variant-numeric: tabular-nums; }
+.swatch.core .chip-freq { color: var(--accent); font-weight: 600; }
+
+#tooltip { position: fixed; z-index: 10; pointer-events: none; max-width: 22rem;
+  padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--bg); color: var(--fg); font-size: .8rem; line-height: 1.4;
+  box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+#tooltip b { display: block; margin-bottom: .15rem; }
+#tooltip .dim { color: var(--muted); }
+
+table { border-collapse: collapse; font-size: .85rem; }
+th, td { text-align: left; padding: .3rem .9rem .3rem 0;
+  border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; }
+.warnings { background: var(--warn-bg); border: 1px solid var(--line);
+  border-radius: 5px; margin: 2rem 0; }
+.warnings summary { padding: .1rem 1rem; cursor: pointer; }
+.warnings summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.warnings summary h2 { display: inline; color: var(--warn); }
+.warnings ul { margin: 0; padding: 0 1rem 1rem 2.1rem; font-size: .85rem; }
+.warnings li { margin: .3rem 0; }
+.remedy { color: var(--muted); }
+code { background: var(--panel); padding: .05rem .3rem; border-radius: 3px;
+  font-size: .85em; }
+
+.dim { color: var(--muted); font-weight: 400; }
+
+.inspector { margin: 1rem 0 1.5rem; padding: .8rem 1rem 1rem; border: 1px solid var(--line);
+  border-radius: 5px; background: var(--panel); }
+.inspector-head { display: flex; align-items: baseline; justify-content: space-between;
+  gap: 1rem; }
+.inspector h2 { margin: 0; }
+.inspector-close { border: none; background: none; color: var(--muted); font: inherit;
+  font-size: 1.2rem; line-height: 1; cursor: pointer; padding: 0 .2rem; }
+.inspector-close:hover { color: var(--fg); }
+.inspector-meta { margin: .25rem 0 .6rem; color: var(--muted); font-size: .84rem; }
+.inspector .cite-actions { margin-bottom: 0; }
+
+.fasta { overflow: auto; max-height: 15rem; margin: 0; padding: .6rem .7rem;
+  border-radius: 4px; background: var(--bg); border: 1px solid var(--line);
+  font-size: .78rem; line-height: 1.5; white-space: pre; }
+.sequences .fasta { max-height: 22rem; }
+.sequences summary { cursor: pointer; }
+.sequences summary h2 { display: inline; }
+.fasta-block { margin: 1.2rem 0; }
+.fasta-block h3 { display: inline-block; margin: 0 .8rem .4rem 0; font-size: .88rem; }
+
+.cite { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.cite blockquote { margin: .4rem 0; padding-left: .8rem; font-size: .88rem;
+  border-left: 2px solid var(--line); }
+.cite p { margin: .4rem 0; font-size: .88rem; }
+.cite-actions { display: flex; gap: .5rem; margin: .8rem 0; }
+.copy { padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--panel); color: var(--fg); font: inherit; font-size: .82rem;
+  cursor: pointer; }
+.copy:hover { border-color: var(--accent); color: var(--accent); }
+.copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bibtex summary { font-size: .85rem; color: var(--muted); cursor: pointer; }
+.bibtex pre { overflow-x: auto; margin: .5rem 0 0; padding: .7rem; border-radius: 4px;
+  background: var(--panel); font-size: .78rem; line-height: 1.45; }
+</style>
+<script>
+// In <head>, before the body paints: a stored choice must not flash the other theme.
+(function () {
+  try {
+    var saved = localStorage.getItem('corason-theme');
+    if (saved === 'light' || saved === 'dark') {
+      document.documentElement.setAttribute('data-theme', saved);
+    }
+  } catch (e) { /* file:// with storage denied; `auto` is a fine fallback */ }
+})();
+</script>
+</head>
+<body>
+<main>
+<header><div class="title"><h1>CORASON</h1><div class="theme" role="group" aria-label="Colour theme"><button class="theme-btn" type="button" data-theme-choice="light" aria-pressed="false" title="Light" aria-label="Light">☀</button><button class="theme-btn" type="button" data-theme-choice="auto" aria-pressed="false" title="Match the system" aria-label="Match the system">◐</button><button class="theme-btn" type="button" data-theme-choice="dark" aria-pressed="false" title="Dark" aria-label="Dark">☾</button></div></div><dl class="facts"><div class="fact"><dt>query</dt><dd>ctg2_515</dd></div><div class="fact"><dt>clusters</dt><dd>9 kept of 13 found</dd></div><div class="fact"><dt>genomes</dt><dd>9 of 10</dd></div><div class="fact"><dt>gene families</dt><dd>16</dd></div><div class="fact"><dt>core orthogroups</dt><dd>3</dd></div><div class="fact"><dt>supermatrix</dt><dd>881 columns</dd></div></dl><p class="method"><span class="badge">core</span>rows ordered by a tree of the concatenated core orthogroups</p></header>
+<div class="figure-wrap"><svg id="figure" viewBox="0 0 1484 366" width="1484" height="366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gene cluster comparison"><g class="tree" transform="translate(0.0,0)"><line x1="0.0" y1="100.0" x2="0.0" y2="266.2"/><line x1="0.0" y1="100.0" x2="6.5" y2="100.0"/><line x1="6.5" y1="62.0" x2="6.5" y2="138.0"/><line x1="6.5" y1="62.0" x2="12.0" y2="62.0"/><line x1="12.0" y1="43.0" x2="12.0" y2="81.0"/><line x1="12.0" y1="43.0" x2="13.0" y2="43.0"/><line x1="12.0" y1="81.0" x2="22.6" y2="81.0"/><line x1="6.5" y1="138.0" x2="10.0" y2="138.0"/><line x1="10.0" y1="119.0" x2="10.0" y2="157.0"/><line x1="10.0" y1="119.0" x2="37.4" y2="119.0"/><line x1="10.0" y1="157.0" x2="33.7" y2="157.0"/><line x1="0.0" y1="195.0" x2="16.1" y2="195.0"/><line x1="0.0" y1="266.2" x2="6.6" y2="266.2"/><line x1="6.6" y1="233.0" x2="6.6" y2="299.5"/><line x1="6.6" y1="233.0" x2="22.8" y2="233.0"/><line x1="6.6" y1="299.5" x2="40.9" y2="299.5"/><line x1="40.9" y1="271.0" x2="40.9" y2="328.0"/><line x1="40.9" y1="271.0" x2="190.0" y2="271.0"/><line x1="40.9" y1="328.0" x2="69.4" y2="328.0"/><line x1="69.4" y1="309.0" x2="69.4" y2="347.0"/><line x1="69.4" y1="309.0" x2="106.1" y2="309.0"/><line x1="69.4" y1="347.0" x2="95.2" y2="347.0"/></g><g class="row reference" data-cluster="501926__fig|6666666.279397.peg.231"><text class="label" x="548.0" y="43.0" text-anchor="end" dominant-baseline="central">Streptomyces sp. H021 LGDR01</text><text class="flag" x="558.0" y="43.0" dominant-baseline="central"><title>neighbourhood truncated at a contig edge</title>↯</text><text class="flag" x="571.0" y="43.0" dominant-baseline="central"><title>row mirrored: the query hit lies on the minus strand</title>⇄</text><g transform="translate(566.0,0)"><line class="axis" x1="0" y1="43.0" x2="900.0" y2="43.0"/><polygon class="gene" points="710.1,34.5 627.7,34.5 618.7,43.0 627.7,51.5 710.1,51.5" fill="#56d27a" stroke="#248942" fill-opacity="1.0" data-family="1" data-gene="fig|6666666.279397.peg.226" data-product="Probable non ribosomal peptide synthetase protein" data-identity="100.0" data-strand="+" data-start="92" data-end="4177" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="618.9,34.5 552.7,34.5 543.7,43.0 552.7,51.5 618.9,51.5" fill="#9e56d2" stroke="#5f2489" fill-opacity="1.0" data-family="2" data-gene="fig|6666666.279397.peg.227" data-product="non-ribosomal peptide synthetase" data-identity="100.0" data-strand="+" data-start="4170" data-end="7526" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="543.7,34.5 521.3,34.5 512.3,43.0 521.3,51.5 543.7,51.5" fill="#d2c356" stroke="#897c24" fill-opacity="1.0" data-family="3" data-gene="fig|6666666.279397.peg.228" data-product="Non-ribosomal peptide synthetase" data-identity="100.0" data-strand="+" data-start="7526" data-end="8932" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="510.4,34.5 492.7,34.5 483.7,43.0 492.7,51.5 510.4,51.5" fill="#56bdd2" stroke="#247889" fill-opacity="1.0" data-family="4" data-gene="fig|6666666.279397.peg.229" data-product="putative acyl-CoA dehydrogenase" data-identity="100.0" data-strand="+" data-start="9017" data-end="10207" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="483.8,34.5 467.2,34.5 458.2,43.0 467.2,51.5 483.8,51.5" fill="#d25699" stroke="#89245b" fill-opacity="1.0" data-family="5" data-gene="fig|6666666.279397.peg.230" data-product="Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)" data-identity="100.0" data-strand="+" data-start="10204" data-end="11349" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene anchor" points="443.5,34.5 447.5,34.5 456.5,43.0 447.5,51.5 443.5,51.5" fill="#75d256" stroke="#3d8924" fill-opacity="1.0" data-family="6" data-gene="fig|6666666.279397.peg.231" data-product="GCN5-related N-acetyltransferase" data-identity="100.0" data-strand="-" data-start="11424" data-end="12005" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor="1"/><polygon class="gene" points="418.9,34.5 433.9,34.5 442.9,43.0 433.9,51.5 418.9,51.5" fill="#5b56d2" stroke="#292489" fill-opacity="1.0" data-family="7" data-gene="fig|6666666.279397.peg.232" data-product="Low-specificity L-threonine aldolase (EC 4.1.2.48)" data-identity="100.0" data-strand="-" data-start="12032" data-end="13102" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="403.6,34.5 410.0,34.5 419.0,43.0 410.0,51.5 403.6,51.5" fill="#d27f56" stroke="#894624" fill-opacity="1.0" data-family="8" data-gene="fig|6666666.279397.peg.233" data-product="hypothetical protein" data-identity="100.0" data-strand="-" data-start="13099" data-end="13788" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="372.3,34.5 394.7,34.5 403.7,43.0 394.7,51.5 372.3,51.5" fill="#56d2a4" stroke="#248963" fill-opacity="1.0" data-family="9" data-gene="fig|6666666.279397.peg.234" data-product="Serine hydroxymethyltransferase (EC 2.1.2.1)" data-identity="100.0" data-strand="-" data-start="13785" data-end="15185" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="297.5,34.5 362.1,34.5 371.1,43.0 362.1,51.5 297.5,51.5" fill="#c856d2" stroke="#812489" fill-opacity="1.0" data-family="10" data-gene="fig|6666666.279397.peg.235" data-product="Siderophore biosynthesis non-ribosomal peptide synthetase modules" data-identity="100.0" data-strand="-" data-start="15240" data-end="18530" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="253.7,34.5 286.4,34.5 295.4,43.0 286.4,51.5 253.7,51.5" fill="#b8d256" stroke="#748924" fill-opacity="1.0" data-family="11" data-gene="fig|6666666.279397.peg.236" data-product="regulatory protein" data-identity="100.0" data-strand="-" data-start="18622" data-end="20484" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="247.6,34.5 247.6,34.5 244.4,43.0 247.6,51.5 247.6,51.5" fill="#5694d2" stroke="#245789" fill-opacity="1.0" data-family="12" data-gene="fig|6666666.279397.peg.237" data-product="hypothetical protein" data-identity="100.0" data-strand="+" data-start="20759" data-end="20902" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="173.6,34.5 231.5,34.5 240.5,43.0 231.5,51.5 173.6,51.5" fill="#d2566f" stroke="#892439" fill-opacity="1.0" data-family="13" data-gene="fig|6666666.279397.peg.238" data-product="putative regulatory protein" data-identity="100.0" data-strand="-" data-start="21074" data-end="24064" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="158.6,34.5 160.1,34.5 169.1,43.0 160.1,51.5 158.6,51.5" fill="#56d260" stroke="#24892d" fill-opacity="1.0" data-family="14" data-gene="fig|6666666.279397.peg.239" data-product="Transcriptional regulator, MarR family" data-identity="100.0" data-strand="-" data-start="24264" data-end="24734" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="150.3,34.5 125.7,34.5 116.7,43.0 125.7,51.5 150.3,51.5" fill="#8556d2" stroke="#4a2489" fill-opacity="1.0" data-family="15" data-gene="fig|6666666.279397.peg.240" data-product="FIG00761799: membrane protein" data-identity="100.0" data-strand="+" data-start="25104" data-end="26606" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/><polygon class="gene" points="65.5,34.5 107.9,34.5 116.9,43.0 107.9,51.5 65.5,51.5" fill="#d2a956" stroke="#896824" fill-opacity="1.0" data-family="16" data-gene="fig|6666666.279397.peg.241" data-product="Superfamily I DNA and RNA helicases" data-identity="100.0" data-strand="-" data-start="26596" data-end="28893" data-organism="Streptomyces sp. H021 LGDR01" data-contig="gi|925499314|gb|LGDR01000273.1|" data-anchor=""/></g></g><g class="row" data-cluster="501966__fig|6666666.279437.peg.1760"><text class="label" x="548.0" y="81.0" text-anchor="end" dominant-baseline="central">Streptomyces lavendulae subsp. lavendulae JOBU01</text><g transform="translate(566.0,0)"><line class="axis" x1="0" y1="81.0" x2="900.0" y2="81.0"/><polygon class="gene" points="65.2,72.5 107.6,72.5 116.6,81.0 107.6,89.5 65.2,89.5" fill="#d2a956" stroke="#896824" fill-opacity="0.992" data-family="16" data-gene="fig|6666666.279437.peg.1750" data-product="Superfamily I DNA and RNA helicases" data-identity="98.8" data-strand="+" data-start="309226" data-end="311520" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="150.0,72.5 125.3,72.5 116.3,81.0 125.3,89.5 150.0,89.5" fill="#8556d2" stroke="#4a2489" fill-opacity="0.99" data-family="15" data-gene="fig|6666666.279437.peg.1751" data-product="FIG00761799: membrane protein" data-identity="98.4" data-strand="-" data-start="311510" data-end="313012" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="158.2,72.5 159.7,72.5 168.7,81.0 159.7,89.5 158.2,89.5" fill="#56d260" stroke="#24892d" fill-opacity="0.967" data-family="14" data-gene="fig|6666666.279437.peg.1752" data-product="Transcriptional regulator, MarR family" data-identity="94.9" data-strand="+" data-start="313381" data-end="313851" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="173.2,72.5 231.1,72.5 240.1,81.0 231.1,89.5 173.2,89.5" fill="#d2566f" stroke="#892439" fill-opacity="0.993" data-family="13" data-gene="fig|6666666.279437.peg.1753" data-product="putative regulatory protein" data-identity="98.9" data-strand="+" data-start="314052" data-end="317042" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="248.5,72.5 248.5,72.5 243.9,81.0 248.5,89.5 248.5,89.5" fill="#5694d2" stroke="#245789" fill-opacity="0.986" data-family="12" data-gene="fig|6666666.279437.peg.1754" data-product="hypothetical protein" data-identity="97.9" data-strand="-" data-start="317208" data-end="317414" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="253.2,72.5 285.9,72.5 294.9,81.0 285.9,89.5 253.2,89.5" fill="#b8d256" stroke="#748924" fill-opacity="0.985" data-family="11" data-gene="fig|6666666.279437.peg.1755" data-product="regulatory protein" data-identity="97.7" data-strand="+" data-start="317625" data-end="319487" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="296.9,72.5 361.5,72.5 370.5,81.0 361.5,89.5 296.9,89.5" fill="#c856d2" stroke="#812489" fill-opacity="0.989" data-family="10" data-gene="fig|6666666.279437.peg.1756" data-product="Siderophore biosynthesis non-ribosomal peptide synthetase modules" data-identity="98.3" data-strand="+" data-start="319579" data-end="322866" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="371.7,72.5 394.1,72.5 403.1,81.0 394.1,89.5 371.7,89.5" fill="#56d2a4" stroke="#248963" fill-opacity="0.992" data-family="9" data-gene="fig|6666666.279437.peg.1757" data-product="Serine hydroxymethyltransferase (EC 2.1.2.1)" data-identity="98.7" data-strand="+" data-start="322921" data-end="324321" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="403.0,72.5 409.4,72.5 418.4,81.0 409.4,89.5 403.0,89.5" fill="#d27f56" stroke="#894624" fill-opacity="0.98" data-family="8" data-gene="fig|6666666.279437.peg.1758" data-product="hypothetical protein" data-identity="96.9" data-strand="+" data-start="324318" data-end="325007" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="418.3,72.5 433.3,72.5 442.3,81.0 433.3,89.5 418.3,89.5" fill="#5b56d2" stroke="#292489" fill-opacity="0.98" data-family="7" data-gene="fig|6666666.279437.peg.1759" data-product="Low-specificity L-threonine aldolase (EC 4.1.2.48)" data-identity="96.9" data-strand="+" data-start="325004" data-end="326074" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene anchor" points="444.1,72.5 446.9,72.5 455.9,81.0 446.9,89.5 444.1,89.5" fill="#75d256" stroke="#3d8924" fill-opacity="0.996" data-family="6" data-gene="fig|6666666.279437.peg.1760" data-product="GCN5-related N-acetyltransferase" data-identity="99.4" data-strand="+" data-start="326155" data-end="326682" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor="1"/><polygon class="gene" points="483.2,72.5 466.6,72.5 457.6,81.0 466.6,89.5 483.2,89.5" fill="#d25699" stroke="#89245b" fill-opacity="0.995" data-family="5" data-gene="fig|6666666.279437.peg.1761" data-product="Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)" data-identity="99.2" data-strand="-" data-start="326758" data-end="327903" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="509.8,72.5 492.2,72.5 483.2,81.0 492.2,89.5 509.8,89.5" fill="#56bdd2" stroke="#247889" fill-opacity="1.0" data-family="4" data-gene="fig|6666666.279437.peg.1762" data-product="putative acyl-CoA dehydrogenase" data-identity="100.0" data-strand="-" data-start="327900" data-end="329090" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="543.0,72.5 520.6,72.5 511.6,81.0 520.6,89.5 543.0,89.5" fill="#d2c356" stroke="#897c24" fill-opacity="0.985" data-family="3" data-gene="fig|6666666.279437.peg.1763" data-product="Non-ribosomal peptide synthetase" data-identity="97.7" data-strand="-" data-start="329170" data-end="330576" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="618.2,72.5 552.0,72.5 543.0,81.0 552.0,89.5 618.2,89.5" fill="#9e56d2" stroke="#5f2489" fill-opacity="0.995" data-family="2" data-gene="fig|6666666.279437.peg.1764" data-product="non-ribosomal peptide synthetase" data-identity="99.2" data-strand="-" data-start="330576" data-end="333932" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="709.4,72.5 627.0,72.5 618.0,81.0 627.0,89.5 709.4,89.5" fill="#56d27a" stroke="#248942" fill-opacity="0.989" data-family="1" data-gene="fig|6666666.279437.peg.1765" data-product="Probable non ribosomal peptide synthetase protein" data-identity="98.3" data-strand="-" data-start="333925" data-end="338010" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="741.9,72.5 722.3,72.5 713.3,81.0 722.3,89.5 741.9,89.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279437.peg.1766" data-product="major facilitator superfamily MFS_1" data-identity="" data-strand="-" data-start="338185" data-end="339462" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="767.7,72.5 753.6,72.5 744.6,81.0 753.6,89.5 767.7,89.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279437.peg.1767" data-product="hypothetical protein" data-identity="" data-strand="-" data-start="339582" data-end="340613" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="782.4,72.5 777.0,72.5 768.0,81.0 777.0,89.5 782.4,89.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279437.peg.1768" data-product="4&#x27;-phosphopantetheinyl transferase (EC 2.7.8.-)" data-identity="" data-strand="-" data-start="340626" data-end="341270" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="870.5,72.5 791.4,72.5 782.4,81.0 791.4,89.5 870.5,89.5" fill="#c856d2" stroke="#812489" fill-opacity="0.646" data-family="10" data-gene="fig|6666666.279437.peg.1769" data-product="iron aquisition yersiniabactin synthesis enzyme (Irp2)" data-identity="45.5" data-strand="-" data-start="341270" data-end="345208" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/><polygon class="gene" points="898.1,72.5 879.9,72.5 870.9,81.0 879.9,89.5 898.1,89.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279437.peg.1770" data-product="putative cytochrome P450 hydroxylase" data-identity="" data-strand="-" data-start="345224" data-end="346438" data-organism="Streptomyces lavendulae subsp. lavendulae JOBU01" data-contig="JOBU01000006.1" data-anchor=""/></g></g><g class="row" data-cluster="501890__fig|6666666.279361.peg.57"><text class="label" x="548.0" y="119.0" text-anchor="end" dominant-baseline="central">Streptomyces sp. NRRL F-2664 JOFX01</text><text class="flag" x="558.0" y="119.0" dominant-baseline="central"><title>row mirrored: the query hit lies on the minus strand</title>⇄</text><g transform="translate(566.0,0)"><line class="axis" x1="0" y1="119.0" x2="900.0" y2="119.0"/><polygon class="gene" points="868.3,110.5 814.3,110.5 805.3,119.0 814.3,127.5 868.3,127.5" fill="#c856d2" stroke="#812489" fill-opacity="0.656" data-family="10" data-gene="fig|6666666.279361.peg.47" data-product="Peptide synthetase" data-identity="47.1" data-strand="+" data-start="49284" data-end="52100" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="805.5,110.5 791.7,110.5 782.7,119.0 791.7,127.5 805.5,127.5" fill="#c856d2" stroke="#812489" fill-opacity="0.629" data-family="10" data-gene="fig|6666666.279361.peg.48" data-product="iron aquisition yersiniabactin synthesis enzyme (Irp2)" data-identity="42.9" data-strand="+" data-start="52091" data-end="53110" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="782.7,110.5 777.3,110.5 768.3,119.0 777.3,127.5 782.7,127.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279361.peg.49" data-product="4&#x27;-phosphopantetheinyl transferase (EC 2.7.8.-)" data-identity="" data-strand="+" data-start="53110" data-end="53754" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="768.0,110.5 753.9,110.5 744.9,119.0 753.9,127.5 768.0,127.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279361.peg.50" data-product="hypothetical protein" data-identity="" data-strand="+" data-start="53767" data-end="54798" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="742.2,110.5 722.7,110.5 713.7,119.0 722.7,127.5 742.2,127.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279361.peg.51" data-product="major facilitator superfamily MFS_1" data-identity="" data-strand="+" data-start="54918" data-end="56195" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="709.7,110.5 627.3,110.5 618.3,119.0 627.3,127.5 709.7,127.5" fill="#56d27a" stroke="#248942" fill-opacity="0.977" data-family="1" data-gene="fig|6666666.279361.peg.52" data-product="Probable non ribosomal peptide synthetase protein" data-identity="96.5" data-strand="+" data-start="56370" data-end="60455" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="618.5,110.5 552.4,110.5 543.4,119.0 552.4,127.5 618.5,127.5" fill="#9e56d2" stroke="#5f2489" fill-opacity="0.99" data-family="2" data-gene="fig|6666666.279361.peg.53" data-product="non-ribosomal peptide synthetase" data-identity="98.5" data-strand="+" data-start="60448" data-end="63804" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="543.4,110.5 520.9,110.5 511.9,119.0 520.9,127.5 543.4,127.5" fill="#d2c356" stroke="#897c24" fill-opacity="0.971" data-family="3" data-gene="fig|6666666.279361.peg.54" data-product="Non-ribosomal peptide synthetase" data-identity="95.5" data-strand="+" data-start="63804" data-end="65210" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="510.2,110.5 492.5,110.5 483.5,119.0 492.5,127.5 510.2,127.5" fill="#56bdd2" stroke="#247889" fill-opacity="0.995" data-family="4" data-gene="fig|6666666.279361.peg.55" data-product="putative acyl-CoA dehydrogenase" data-identity="99.2" data-strand="+" data-start="65287" data-end="66477" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="483.6,110.5 467.0,110.5 458.0,119.0 467.0,127.5 483.6,127.5" fill="#d25699" stroke="#89245b" fill-opacity="0.976" data-family="5" data-gene="fig|6666666.279361.peg.56" data-product="Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)" data-identity="96.3" data-strand="+" data-start="66474" data-end="67619" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene anchor" points="443.5,110.5 447.5,110.5 456.5,119.0 447.5,127.5 443.5,127.5" fill="#75d256" stroke="#3d8924" fill-opacity="0.983" data-family="6" data-gene="fig|6666666.279361.peg.57" data-product="GCN5-related N-acetyltransferase" data-identity="97.4" data-strand="-" data-start="67685" data-end="68266" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor="1"/><polygon class="gene" points="418.9,110.5 434.6,110.5 443.6,119.0 434.6,127.5 418.9,127.5" fill="#5b56d2" stroke="#292489" fill-opacity="0.951" data-family="7" data-gene="fig|6666666.279361.peg.58" data-product="Low-specificity L-threonine aldolase (EC 4.1.2.48)" data-identity="92.4" data-strand="-" data-start="68263" data-end="69363" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="403.6,110.5 410.0,110.5 419.0,119.0 410.0,127.5 403.6,127.5" fill="#d27f56" stroke="#894624" fill-opacity="0.969" data-family="8" data-gene="fig|6666666.279361.peg.59" data-product="hypothetical protein" data-identity="95.2" data-strand="-" data-start="69360" data-end="70049" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="372.3,110.5 394.7,110.5 403.7,119.0 394.7,127.5 372.3,127.5" fill="#56d2a4" stroke="#248963" fill-opacity="0.98" data-family="9" data-gene="fig|6666666.279361.peg.60" data-product="Serine hydroxymethyltransferase (EC 2.1.2.1)" data-identity="97.0" data-strand="-" data-start="70046" data-end="71446" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="297.5,110.5 362.1,110.5 371.1,119.0 362.1,127.5 297.5,127.5" fill="#c856d2" stroke="#812489" fill-opacity="0.966" data-family="10" data-gene="fig|6666666.279361.peg.61" data-product="Siderophore biosynthesis non-ribosomal peptide synthetase modules" data-identity="94.8" data-strand="-" data-start="71501" data-end="74788" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="253.8,110.5 286.5,110.5 295.5,119.0 286.5,127.5 253.8,127.5" fill="#b8d256" stroke="#748924" fill-opacity="0.972" data-family="11" data-gene="fig|6666666.279361.peg.62" data-product="regulatory protein" data-identity="95.6" data-strand="-" data-start="74880" data-end="76742" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="249.1,110.5 249.1,110.5 244.4,119.0 249.1,127.5 249.1,127.5" fill="#5694d2" stroke="#245789" fill-opacity="0.862" data-family="12" data-gene="fig|6666666.279361.peg.63" data-product="hypothetical protein" data-identity="78.7" data-strand="+" data-start="76954" data-end="77160" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="172.5,110.5 230.3,110.5 239.3,119.0 230.3,127.5 172.5,127.5" fill="#d2566f" stroke="#892439" fill-opacity="0.973" data-family="13" data-gene="fig|6666666.279361.peg.64" data-product="putative regulatory protein" data-identity="95.9" data-strand="-" data-start="77392" data-end="80376" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="157.5,110.5 159.0,110.5 168.0,119.0 159.0,127.5 157.5,127.5" fill="#56d260" stroke="#24892d" fill-opacity="0.925" data-family="14" data-gene="fig|6666666.279361.peg.65" data-product="Transcriptional regulator, MarR family" data-identity="88.4" data-strand="-" data-start="80576" data-end="81046" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="152.6,110.5 124.6,110.5 115.6,119.0 124.6,127.5 152.6,127.5" fill="#8556d2" stroke="#4a2489" fill-opacity="0.977" data-family="15" data-gene="fig|6666666.279361.peg.66" data-product="FIG00761799: membrane protein" data-identity="96.4" data-strand="+" data-start="81265" data-end="82917" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/><polygon class="gene" points="64.4,110.5 106.8,110.5 115.8,119.0 106.8,127.5 64.4,127.5" fill="#d2a956" stroke="#896824" fill-opacity="0.97" data-family="16" data-gene="fig|6666666.279361.peg.67" data-product="Superfamily I DNA and RNA helicases" data-identity="95.4" data-strand="-" data-start="82907" data-end="85204" data-organism="Streptomyces sp. NRRL F-2664 JOFX01" data-contig="JOFX01000001.1" data-anchor=""/></g></g><g class="row" data-cluster="501861__fig|6666666.279332.peg.5412"><text class="label" x="548.0" y="157.0" text-anchor="end" dominant-baseline="central">Streptomyces flavotricini JNXV01</text><text class="flag" x="558.0" y="157.0" dominant-baseline="central"><title>neighbourhood truncated at a contig edge</title>↯</text><text class="flag" x="571.0" y="157.0" dominant-baseline="central"><title>row mirrored: the query hit lies on the minus strand</title>⇄</text><g transform="translate(566.0,0)"><line class="axis" x1="0" y1="157.0" x2="900.0" y2="157.0"/><polygon class="gene" points="464.4,148.5 464.4,148.5 458.1,157.0 464.4,165.5 464.4,165.5" fill="#d25699" stroke="#89245b" fill-opacity="0.986" data-family="5" data-gene="fig|6666666.279332.peg.5411" data-product="hypothetical protein" data-identity="97.8" data-strand="+" data-start="29" data-end="310" data-organism="Streptomyces flavotricini JNXV01" data-contig="JNXV01001027.1" data-anchor=""/><polygon class="gene anchor" points="443.5,148.5 447.5,148.5 456.5,157.0 447.5,165.5 443.5,165.5" fill="#75d256" stroke="#3d8924" fill-opacity="0.983" data-family="6" data-gene="fig|6666666.279332.peg.5412" data-product="GCN5-related N-acetyltransferase" data-identity="97.4" data-strand="-" data-start="381" data-end="962" data-organism="Streptomyces flavotricini JNXV01" data-contig="JNXV01001027.1" data-anchor="1"/><polygon class="gene" points="418.9,148.5 433.4,148.5 442.4,157.0 433.4,165.5 418.9,165.5" fill="#5b56d2" stroke="#292489" fill-opacity="0.97" data-family="7" data-gene="fig|6666666.279332.peg.5413" data-product="Low-specificity L-threonine aldolase (EC 4.1.2.48)" data-identity="95.4" data-strand="-" data-start="1013" data-end="2059" data-organism="Streptomyces flavotricini JNXV01" data-contig="JNXV01001027.1" data-anchor=""/></g></g><g class="row" data-cluster="501933__fig|6666666.279404.peg.4070"><text class="label" x="548.0" y="195.0" text-anchor="end" dominant-baseline="central">Streptomyces yangpuensis LBMK01</text><text class="flag" x="558.0" y="195.0" dominant-baseline="central"><title>row mirrored: the query hit lies on the minus strand</title>⇄</text><g transform="translate(566.0,0)"><line class="axis" x1="0" y1="195.0" x2="900.0" y2="195.0"/><polygon class="gene" points="899.6,186.5 881.4,186.5 872.4,195.0 881.4,203.5 899.6,203.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279404.peg.4060" data-product="putative cytochrome P450 hydroxylase" data-identity="" data-strand="+" data-start="815981" data-end="817195" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="872.1,186.5 793.0,186.5 784.0,195.0 793.0,203.5 872.1,203.5" fill="#c856d2" stroke="#812489" fill-opacity="0.654" data-family="10" data-gene="fig|6666666.279404.peg.4061" data-product="iron aquisition yersiniabactin synthesis enzyme (Irp2)" data-identity="46.7" data-strand="+" data-start="817211" data-end="821149" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="784.0,186.5 778.5,186.5 769.5,195.0 778.5,203.5 784.0,203.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279404.peg.4062" data-product="4&#x27;-phosphopantetheinyl transferase (EC 2.7.8.-)" data-identity="" data-strand="+" data-start="821149" data-end="821793" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="769.2,186.5 755.2,186.5 746.2,195.0 755.2,203.5 769.2,203.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279404.peg.4063" data-product="hypothetical protein" data-identity="" data-strand="+" data-start="821807" data-end="822838" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="743.5,186.5 723.9,186.5 714.9,195.0 723.9,203.5 743.5,203.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279404.peg.4064" data-product="major facilitator superfamily MFS_1" data-identity="" data-strand="+" data-start="822958" data-end="824235" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="710.5,186.5 628.0,186.5 619.0,195.0 628.0,203.5 710.5,203.5" fill="#56d27a" stroke="#248942" fill-opacity="0.97" data-family="1" data-gene="fig|6666666.279404.peg.4065" data-product="Probable non ribosomal peptide synthetase protein" data-identity="95.4" data-strand="+" data-start="824430" data-end="828518" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="619.2,186.5 553.1,186.5 544.1,195.0 553.1,203.5 619.2,203.5" fill="#9e56d2" stroke="#5f2489" fill-opacity="0.988" data-family="2" data-gene="fig|6666666.279404.peg.4066" data-product="Siderophore biosynthesis non-ribosomal peptide synthetase modules @ Bacillibactin synthetase component F (EC 2.7.7.-)" data-identity="98.2" data-strand="+" data-start="828511" data-end="831867" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="544.1,186.5 521.6,186.5 512.6,195.0 521.6,203.5 544.1,203.5" fill="#d2c356" stroke="#897c24" fill-opacity="0.974" data-family="3" data-gene="fig|6666666.279404.peg.4067" data-product="Non-ribosomal peptide synthetase" data-identity="95.9" data-strand="+" data-start="831867" data-end="833273" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="510.6,186.5 493.0,186.5 484.0,195.0 493.0,203.5 510.6,203.5" fill="#56bdd2" stroke="#247889" fill-opacity="0.992" data-family="4" data-gene="fig|6666666.279404.peg.4068" data-product="putative acyl-CoA dehydrogenase" data-identity="98.7" data-strand="+" data-start="833363" data-end="834553" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="484.0,186.5 467.4,186.5 458.4,195.0 467.4,203.5 484.0,203.5" fill="#d25699" stroke="#89245b" fill-opacity="0.978" data-family="5" data-gene="fig|6666666.279404.peg.4069" data-product="Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)" data-identity="96.6" data-strand="+" data-start="834550" data-end="835695" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene anchor" points="443.5,186.5 447.5,186.5 456.5,195.0 447.5,203.5 443.5,203.5" fill="#75d256" stroke="#3d8924" fill-opacity="0.97" data-family="6" data-gene="fig|6666666.279404.peg.4070" data-product="GCN5-related N-acetyltransferase" data-identity="95.3" data-strand="-" data-start="835780" data-end="836361" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor="1"/><polygon class="gene" points="418.9,186.5 433.9,186.5 442.9,195.0 433.9,203.5 418.9,203.5" fill="#5b56d2" stroke="#292489" fill-opacity="0.976" data-family="7" data-gene="fig|6666666.279404.peg.4071" data-product="Low-specificity L-threonine aldolase (EC 4.1.2.48)" data-identity="96.3" data-strand="-" data-start="836388" data-end="837458" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="403.6,186.5 410.0,186.5 419.0,195.0 410.0,203.5 403.6,203.5" fill="#d27f56" stroke="#894624" fill-opacity="0.966" data-family="8" data-gene="fig|6666666.279404.peg.4072" data-product="hypothetical protein" data-identity="94.8" data-strand="-" data-start="837455" data-end="838144" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="372.3,186.5 394.7,186.5 403.7,195.0 394.7,203.5 372.3,203.5" fill="#56d2a4" stroke="#248963" fill-opacity="0.986" data-family="9" data-gene="fig|6666666.279404.peg.4073" data-product="Serine hydroxymethyltransferase (EC 2.1.2.1)" data-identity="97.8" data-strand="-" data-start="838141" data-end="839541" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="297.5,186.5 362.1,186.5 371.1,195.0 362.1,203.5 297.5,203.5" fill="#c856d2" stroke="#812489" fill-opacity="0.97" data-family="10" data-gene="fig|6666666.279404.peg.4074" data-product="Siderophore biosynthesis non-ribosomal peptide synthetase modules" data-identity="95.4" data-strand="-" data-start="839596" data-end="842886" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="253.5,186.5 286.5,186.5 295.5,195.0 286.5,203.5 253.5,203.5" fill="#b8d256" stroke="#748924" fill-opacity="0.953" data-family="11" data-gene="fig|6666666.279404.peg.4075" data-product="putative regulatory protein (AfsR-like protein)" data-identity="92.8" data-strand="-" data-start="842975" data-end="844849" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="248.8,186.5 248.8,186.5 244.2,195.0 248.8,203.5 248.8,203.5" fill="#5694d2" stroke="#245789" fill-opacity="0.924" data-family="12" data-gene="fig|6666666.279404.peg.4076" data-product="hypothetical protein" data-identity="88.2" data-strand="+" data-start="845061" data-end="845267" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="172.1,186.5 230.7,186.5 239.7,195.0 230.7,203.5 172.1,203.5" fill="#d2566f" stroke="#892439" fill-opacity="0.98" data-family="13" data-gene="fig|6666666.279404.peg.4077" data-product="putative regulatory protein" data-identity="96.9" data-strand="-" data-start="845468" data-end="848488" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="159.4,186.5 159.4,186.5 168.4,195.0 159.4,203.5 159.4,203.5" fill="#56d260" stroke="#24892d" fill-opacity="0.913" data-family="14" data-gene="fig|6666666.279404.peg.4078" data-product="Transcriptional regulator, MarR family" data-identity="86.6" data-strand="-" data-start="848652" data-end="849056" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="159.8,186.5 159.8,186.5 156.8,195.0 159.8,203.5 159.8,203.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279404.peg.4079" data-product="hypothetical protein" data-identity="" data-strand="+" data-start="849040" data-end="849165" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/><polygon class="gene" points="149.9,186.5 125.0,186.5 116.0,195.0 125.0,203.5 149.9,203.5" fill="#8556d2" stroke="#4a2489" fill-opacity="0.971" data-family="15" data-gene="fig|6666666.279404.peg.4080" data-product="FIG00761799: membrane protein" data-identity="95.6" data-strand="+" data-start="849481" data-end="850992" data-organism="Streptomyces yangpuensis LBMK01" data-contig="LBMK01000003.1" data-anchor=""/></g></g><g class="row" data-cluster="501888__fig|6666666.279359.peg.3244"><text class="label" x="548.0" y="233.0" text-anchor="end" dominant-baseline="central">Streptomyces sp. PCS3-D2 JDUZ01</text><text class="flag" x="558.0" y="233.0" dominant-baseline="central"><title>row mirrored: the query hit lies on the minus strand</title>⇄</text><g transform="translate(566.0,0)"><line class="axis" x1="0" y1="233.0" x2="900.0" y2="233.0"/><polygon class="gene" points="900.0,224.5 881.8,224.5 872.8,233.0 881.8,241.5 900.0,241.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279359.peg.3234" data-product="putative cytochrome P450 hydroxylase" data-identity="" data-strand="+" data-start="61389" data-end="62603" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="872.5,224.5 793.3,224.5 784.3,233.0 793.3,241.5 872.5,241.5" fill="#c856d2" stroke="#812489" fill-opacity="0.65" data-family="10" data-gene="fig|6666666.279359.peg.3235" data-product="iron aquisition yersiniabactin synthesis enzyme (Irp2)" data-identity="46.2" data-strand="+" data-start="62619" data-end="66557" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="784.3,224.5 778.9,224.5 769.9,233.0 778.9,241.5 784.3,241.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279359.peg.3236" data-product="4&#x27;-phosphopantetheinyl transferase (EC 2.7.8.-)" data-identity="" data-strand="+" data-start="66557" data-end="67201" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="769.6,224.5 755.6,224.5 746.6,233.0 755.6,241.5 769.6,241.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279359.peg.3237" data-product="hypothetical protein" data-identity="" data-strand="+" data-start="67214" data-end="68245" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="743.9,224.5 724.3,224.5 715.3,233.0 724.3,241.5 743.9,241.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279359.peg.3238" data-product="major facilitator superfamily MFS_1" data-identity="" data-strand="+" data-start="68365" data-end="69642" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="711.4,224.5 628.9,224.5 619.9,233.0 628.9,241.5 711.4,241.5" fill="#56d27a" stroke="#248942" fill-opacity="0.962" data-family="1" data-gene="fig|6666666.279359.peg.3239" data-product="Probable non ribosomal peptide synthetase protein" data-identity="94.1" data-strand="+" data-start="69814" data-end="73905" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="620.0,224.5 553.9,224.5 544.9,233.0 553.9,241.5 620.0,241.5" fill="#9e56d2" stroke="#5f2489" fill-opacity="0.984" data-family="2" data-gene="fig|6666666.279359.peg.3240" data-product="Siderophore biosynthesis non-ribosomal peptide synthetase modules @ Bacillibactin synthetase component F (EC 2.7.7.-)" data-identity="97.5" data-strand="+" data-start="73898" data-end="77254" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="544.9,224.5 522.5,224.5 513.5,233.0 522.5,241.5 544.9,241.5" fill="#d2c356" stroke="#897c24" fill-opacity="0.969" data-family="3" data-gene="fig|6666666.279359.peg.3241" data-product="Non-ribosomal peptide synthetase" data-identity="95.3" data-strand="+" data-start="77254" data-end="78660" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="511.6,224.5 494.0,224.5 485.0,233.0 494.0,241.5 511.6,241.5" fill="#56bdd2" stroke="#247889" fill-opacity="0.989" data-family="4" data-gene="fig|6666666.279359.peg.3242" data-product="putative acyl-CoA dehydrogenase" data-identity="98.2" data-strand="+" data-start="78741" data-end="79931" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="485.1,224.5 468.5,224.5 459.5,233.0 468.5,241.5 485.1,241.5" fill="#d25699" stroke="#89245b" fill-opacity="0.974" data-family="5" data-gene="fig|6666666.279359.peg.3243" data-product="Butyryl-CoA dehydrogenase (EC 1.3.8.1)" data-identity="96.1" data-strand="+" data-start="79928" data-end="81073" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene anchor" points="444.1,224.5 446.9,224.5 455.9,233.0 446.9,241.5 444.1,241.5" fill="#75d256" stroke="#3d8924" fill-opacity="0.974" data-family="6" data-gene="fig|6666666.279359.peg.3244" data-product="GCN5-related N-acetyltransferase" data-identity="96.0" data-strand="-" data-start="81232" data-end="81759" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor="1"/><polygon class="gene" points="418.2,224.5 434.0,224.5 443.0,233.0 434.0,241.5 418.2,241.5" fill="#5b56d2" stroke="#292489" fill-opacity="0.962" data-family="7" data-gene="fig|6666666.279359.peg.3245" data-product="Low-specificity L-threonine aldolase (EC 4.1.2.48)" data-identity="94.1" data-strand="-" data-start="81810" data-end="82916" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="402.9,224.5 409.3,224.5 418.3,233.0 409.3,241.5 402.9,241.5" fill="#d27f56" stroke="#894624" fill-opacity="0.952" data-family="8" data-gene="fig|6666666.279359.peg.3246" data-product="hypothetical protein" data-identity="92.6" data-strand="-" data-start="82913" data-end="83602" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="371.6,224.5 393.9,224.5 402.9,233.0 393.9,241.5 371.6,241.5" fill="#56d2a4" stroke="#248963" fill-opacity="0.96" data-family="9" data-gene="fig|6666666.279359.peg.3247" data-product="Serine hydroxymethyltransferase (EC 2.1.2.1)" data-identity="93.8" data-strand="-" data-start="83599" data-end="84999" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="296.7,224.5 361.4,224.5 370.4,233.0 361.4,241.5 296.7,241.5" fill="#c856d2" stroke="#812489" fill-opacity="0.966" data-family="10" data-gene="fig|6666666.279359.peg.3248" data-product="Siderophore biosynthesis non-ribosomal peptide synthetase modules" data-identity="94.8" data-strand="-" data-start="85054" data-end="88344" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="253.0,224.5 285.7,224.5 294.7,233.0 285.7,241.5 253.0,241.5" fill="#b8d256" stroke="#748924" fill-opacity="0.954" data-family="11" data-gene="fig|6666666.279359.peg.3249" data-product="regulatory protein" data-identity="92.9" data-strand="-" data-start="88436" data-end="90298" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="248.2,224.5 248.2,224.5 243.6,233.0 248.2,241.5 248.2,241.5" fill="#5694d2" stroke="#245789" fill-opacity="0.848" data-family="12" data-gene="fig|6666666.279359.peg.3250" data-product="hypothetical protein" data-identity="76.6" data-strand="+" data-start="90512" data-end="90718" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="172.5,224.5 231.6,224.5 240.6,233.0 231.6,241.5 172.5,241.5" fill="#d2566f" stroke="#892439" fill-opacity="0.973" data-family="13" data-gene="fig|6666666.279359.peg.3251" data-product="FIG01124703: hypothetical protein" data-identity="95.8" data-strand="-" data-start="90851" data-end="93895" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="160.0,224.5 160.3,224.5 169.3,233.0 160.3,241.5 160.0,241.5" fill="#56d260" stroke="#24892d" fill-opacity="0.939" data-family="14" data-gene="fig|6666666.279359.peg.3252" data-product="Transcriptional regulator, MarR family" data-identity="90.6" data-strand="-" data-start="94036" data-end="94455" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="150.7,224.5 125.9,224.5 116.9,233.0 125.9,241.5 150.7,241.5" fill="#8556d2" stroke="#4a2489" fill-opacity="0.96" data-family="15" data-gene="fig|6666666.279359.peg.3253" data-product="FIG00761799: membrane protein" data-identity="93.8" data-strand="+" data-start="94868" data-end="96379" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/><polygon class="gene" points="65.7,224.5 108.1,224.5 117.1,233.0 108.1,241.5 65.7,241.5" fill="#d2a956" stroke="#896824" fill-opacity="0.951" data-family="16" data-gene="fig|6666666.279359.peg.3254" data-product="Superfamily I DNA and RNA helicases" data-identity="92.4" data-strand="-" data-start="96369" data-end="98666" data-organism="Streptomyces sp. PCS3-D2 JDUZ01" data-contig="gi|606221011|gb|JDUZ01000004.1|" data-anchor=""/></g></g><g class="row" data-cluster="501954__fig|6666666.279425.peg.3632"><text class="label" x="548.0" y="271.0" text-anchor="end" dominant-baseline="central">Salinispora pacifica CNT003 AZWE01</text><text class="flag" x="558.0" y="271.0" dominant-baseline="central"><title>neighbourhood truncated at a contig edge</title>↯</text><text class="flag" x="571.0" y="271.0" dominant-baseline="central"><title>row mirrored: the query hit lies on the minus strand</title>⇄</text><g transform="translate(566.0,0)"><line class="axis" x1="0" y1="271.0" x2="900.0" y2="271.0"/><polygon class="gene" points="892.8,262.5 892.8,262.5 888.3,271.0 892.8,279.5 892.8,279.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279425.peg.3622" data-product="FIG006220: Hypothetical MbtH-like protein" data-identity="" data-strand="+" data-start="21277" data-end="21477" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/><polygon class="gene" points="888.1,262.5 869.6,262.5 860.6,271.0 869.6,279.5 888.1,279.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279425.peg.3623" data-product="putative cytochrome P450 hydroxylase" data-identity="" data-strand="+" data-start="21488" data-end="22714" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/><polygon class="gene" points="860.7,262.5 781.4,262.5 772.4,271.0 781.4,279.5 860.7,279.5" fill="#c856d2" stroke="#812489" fill-opacity="0.65" data-family="10" data-gene="fig|6666666.279425.peg.3624" data-product="non-ribosomal peptide synthase/polyketide synthase" data-identity="46.2" data-strand="+" data-start="22711" data-end="26655" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/><polygon class="gene" points="766.8,262.5 752.1,262.5 743.1,271.0 752.1,279.5 766.8,279.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279425.peg.3625" data-product="hypothetical protein" data-identity="" data-strand="+" data-start="26906" data-end="27967" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/><polygon class="gene" points="741.0,262.5 719.8,262.5 710.8,271.0 719.8,279.5 741.0,279.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279425.peg.3626" data-product="major facilitator superfamily MFS_1" data-identity="" data-strand="+" data-start="28058" data-end="29407" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/><polygon class="gene" points="708.2,262.5 625.7,262.5 616.7,271.0 625.7,279.5 708.2,279.5" fill="#56d27a" stroke="#248942" fill-opacity="0.883" data-family="1" data-gene="fig|6666666.279425.peg.3627" data-product="Probable non ribosomal peptide synthetase protein" data-identity="82.1" data-strand="+" data-start="29525" data-end="33613" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/><polygon class="gene" points="616.8,262.5 550.7,262.5 541.7,271.0 550.7,279.5 616.8,279.5" fill="#9e56d2" stroke="#5f2489" fill-opacity="0.897" data-family="2" data-gene="fig|6666666.279425.peg.3628" data-product="non-ribosomal peptide synthetase" data-identity="84.2" data-strand="+" data-start="33606" data-end="36965" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/><polygon class="gene" points="541.7,262.5 518.5,262.5 509.5,271.0 518.5,279.5 541.7,279.5" fill="#d2c356" stroke="#897c24" fill-opacity="0.817" data-family="3" data-gene="fig|6666666.279425.peg.3629" data-product="Non-ribosomal peptide synthetase" data-identity="71.8" data-strand="+" data-start="36965" data-end="38401" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/><polygon class="gene" points="509.1,262.5 491.5,262.5 482.5,271.0 491.5,279.5 509.1,279.5" fill="#56bdd2" stroke="#247889" fill-opacity="0.944" data-family="4" data-gene="fig|6666666.279425.peg.3630" data-product="Acyl-CoA dehydrogenase, long-chain specific, mitochondrial precursor (EC 1.3.99.13)" data-identity="91.4" data-strand="+" data-start="38420" data-end="39610" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/><polygon class="gene" points="482.1,262.5 465.9,262.5 456.9,271.0 465.9,279.5 482.1,279.5" fill="#d25699" stroke="#89245b" fill-opacity="0.895" data-family="5" data-gene="fig|6666666.279425.peg.3631" data-product="Isovaleryl-CoA dehydrogenase (EC 1.3.8.4); Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)" data-identity="83.8" data-strand="+" data-start="39625" data-end="40752" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/><polygon class="gene anchor" points="444.9,262.5 446.1,262.5 455.1,271.0 446.1,279.5 444.9,279.5" fill="#75d256" stroke="#3d8924" fill-opacity="0.908" data-family="6" data-gene="fig|6666666.279425.peg.3632" data-product="GCN5-related N-acetyltransferase" data-identity="85.9" data-strand="-" data-start="40835" data-end="41287" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor="1"/><polygon class="gene" points="417.5,262.5 433.1,262.5 442.1,271.0 433.1,279.5 417.5,279.5" fill="#5b56d2" stroke="#292489" fill-opacity="0.854" data-family="7" data-gene="fig|6666666.279425.peg.3633" data-product="Low-specificity L-threonine aldolase (EC 4.1.2.48)" data-identity="77.5" data-strand="-" data-start="41413" data-end="42513" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/><polygon class="gene" points="403.8,262.5 408.6,262.5 417.6,271.0 408.6,279.5 403.8,279.5" fill="#d27f56" stroke="#894624" fill-opacity="0.803" data-family="8" data-gene="fig|6666666.279425.peg.3634" data-product="hypothetical protein" data-identity="69.7" data-strand="-" data-start="42510" data-end="43124" data-organism="Salinispora pacifica CNT003 AZWE01" data-contig="AZWE01000038.1" data-anchor=""/></g></g><g class="row" data-cluster="501879__fig|6666666.279350.peg.708"><text class="label" x="548.0" y="309.0" text-anchor="end" dominant-baseline="central">Streptomyces sp. NRRL S-237 JODA01</text><text class="flag" x="558.0" y="309.0" dominant-baseline="central"><title>row mirrored: the query hit lies on the minus strand</title>⇄</text><g transform="translate(566.0,0)"><line class="axis" x1="0" y1="309.0" x2="900.0" y2="309.0"/><polygon class="gene" points="891.0,300.5 891.0,300.5 887.0,309.0 891.0,317.5 891.0,317.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279350.peg.698" data-product="MbtH-like protein" data-identity="" data-strand="+" data-start="222644" data-end="222823" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="886.9,300.5 868.7,300.5 859.7,309.0 868.7,317.5 886.9,317.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279350.peg.699" data-product="putative cytochrome P450 hydroxylase" data-identity="" data-strand="+" data-start="222825" data-end="224039" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="859.4,300.5 780.2,300.5 771.2,309.0 780.2,317.5 859.4,317.5" fill="#c856d2" stroke="#812489" fill-opacity="0.646" data-family="10" data-gene="fig|6666666.279350.peg.700" data-product="non-ribosomal peptide synthase/polyketide synthase" data-identity="45.5" data-strand="+" data-start="224055" data-end="227993" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="767.4,300.5 753.3,300.5 744.3,309.0 753.3,317.5 767.4,317.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279350.peg.701" data-product="hypothetical protein" data-identity="" data-strand="+" data-start="228164" data-end="229198" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="741.6,300.5 722.1,300.5 713.1,309.0 722.1,317.5 741.6,317.5" fill="#e8e8e8" stroke="#9a9a9a" fill-opacity="1.0" data-family="" data-gene="fig|6666666.279350.peg.702" data-product="major facilitator superfamily MFS_1" data-identity="" data-strand="+" data-start="229318" data-end="230592" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="708.4,300.5 625.7,300.5 616.7,309.0 625.7,317.5 708.4,317.5" fill="#56d27a" stroke="#248942" fill-opacity="0.959" data-family="1" data-gene="fig|6666666.279350.peg.703" data-product="Probable non ribosomal peptide synthetase protein" data-identity="93.7" data-strand="+" data-start="230800" data-end="234897" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="616.9,300.5 550.8,300.5 541.8,309.0 550.8,317.5 616.9,317.5" fill="#9e56d2" stroke="#5f2489" fill-opacity="0.969" data-family="2" data-gene="fig|6666666.279350.peg.704" data-product="Siderophore biosynthesis non-ribosomal peptide synthetase modules @ Bacillibactin synthetase component F (EC 2.7.7.-)" data-identity="95.2" data-strand="+" data-start="234890" data-end="238246" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="541.8,300.5 519.5,300.5 510.5,309.0 519.5,317.5 541.8,317.5" fill="#d2c356" stroke="#897c24" fill-opacity="0.951" data-family="3" data-gene="fig|6666666.279350.peg.705" data-product="Non-ribosomal peptide synthetase" data-identity="92.5" data-strand="+" data-start="238246" data-end="239643" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="510.3,300.5 492.6,300.5 483.6,309.0 492.6,317.5 510.3,317.5" fill="#56bdd2" stroke="#247889" fill-opacity="0.974" data-family="4" data-gene="fig|6666666.279350.peg.706" data-product="Acyl-CoA dehydrogenase, long-chain specific, mitochondrial precursor (EC 1.3.99.13)" data-identity="96.0" data-strand="+" data-start="239654" data-end="240844" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="483.7,300.5 467.1,300.5 458.1,309.0 467.1,317.5 483.7,317.5" fill="#d25699" stroke="#89245b" fill-opacity="0.906" data-family="5" data-gene="fig|6666666.279350.peg.707" data-product="Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)" data-identity="85.6" data-strand="+" data-start="240841" data-end="241986" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene anchor" points="443.5,300.5 447.5,300.5 456.5,309.0 447.5,317.5 443.5,317.5" fill="#75d256" stroke="#3d8924" fill-opacity="0.953" data-family="6" data-gene="fig|6666666.279350.peg.708" data-product="GCN5-related N-acetyltransferase" data-identity="92.7" data-strand="-" data-start="242056" data-end="242637" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor="1"/><polygon class="gene" points="418.9,300.5 433.9,300.5 442.9,309.0 433.9,317.5 418.9,317.5" fill="#5b56d2" stroke="#292489" fill-opacity="0.918" data-family="7" data-gene="fig|6666666.279350.peg.709" data-product="Low-specificity L-threonine aldolase (EC 4.1.2.48)" data-identity="87.4" data-strand="-" data-start="242664" data-end="243734" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="403.3,300.5 410.0,300.5 419.0,309.0 410.0,317.5 403.3,317.5" fill="#d27f56" stroke="#894624" fill-opacity="0.917" data-family="8" data-gene="fig|6666666.279350.peg.710" data-product="hypothetical protein" data-identity="87.2" data-strand="-" data-start="243731" data-end="244435" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="372.0,300.5 394.3,300.5 403.3,309.0 394.3,317.5 372.0,317.5" fill="#56d2a4" stroke="#248963" fill-opacity="0.948" data-family="9" data-gene="fig|6666666.279350.peg.711" data-product="Serine hydroxymethyltransferase (EC 2.1.2.1)" data-identity="92.1" data-strand="-" data-start="244432" data-end="245832" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="297.5,300.5 361.8,300.5 370.8,309.0 361.8,317.5 297.5,317.5" fill="#c856d2" stroke="#812489" fill-opacity="0.947" data-family="10" data-gene="fig|6666666.279350.peg.712" data-product="Siderophore biosynthesis non-ribosomal peptide synthetase modules" data-identity="91.9" data-strand="-" data-start="245887" data-end="249162" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="253.8,300.5 286.4,300.5 295.4,309.0 286.4,317.5 253.8,317.5" fill="#b8d256" stroke="#748924" fill-opacity="0.926" data-family="11" data-gene="fig|6666666.279350.peg.713" data-product="transcriptional regulator, SARP family" data-identity="88.5" data-strand="-" data-start="249254" data-end="251113" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="249.0,300.5 249.0,300.5 244.1,309.0 249.0,317.5 249.0,317.5" fill="#5694d2" stroke="#245789" fill-opacity="0.797" data-family="12" data-gene="fig|6666666.279350.peg.714" data-product="hypothetical protein" data-identity="68.8" data-strand="+" data-start="251326" data-end="251547" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="173.8,300.5 232.7,300.5 241.7,309.0 232.7,317.5 173.8,317.5" fill="#d2566f" stroke="#892439" fill-opacity="0.945" data-family="13" data-gene="fig|6666666.279350.peg.715" data-product="putative regulatory protein" data-identity="91.5" data-strand="-" data-start="251655" data-end="254687" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="159.7,300.5 161.2,300.5 170.2,309.0 161.2,317.5 159.7,317.5" fill="#56d260" stroke="#24892d" fill-opacity="0.899" data-family="14" data-gene="fig|6666666.279350.peg.716" data-product="Transcriptional regulator, MarR family" data-identity="84.5" data-strand="-" data-start="254849" data-end="255319" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="151.0,300.5 126.7,300.5 117.7,309.0 126.7,317.5 151.0,317.5" fill="#8556d2" stroke="#4a2489" fill-opacity="0.865" data-family="15" data-gene="fig|6666666.279350.peg.717" data-product="FIG00761799: membrane protein" data-identity="79.2" data-strand="+" data-start="255708" data-end="257195" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/><polygon class="gene" points="66.5,300.5 108.9,300.5 117.9,309.0 108.9,317.5 66.5,317.5" fill="#d2a956" stroke="#896824" fill-opacity="0.948" data-family="16" data-gene="fig|6666666.279350.peg.718" data-product="Superfamily I DNA and RNA helicases" data-identity="92.0" data-strand="-" data-start="257185" data-end="259482" data-organism="Streptomyces sp. NRRL S-237 JODA01" data-contig="JODA01000002.1" data-anchor=""/></g></g><g class="row" data-cluster="501938__fig|6666666.279409.peg.4339"><text class="label" x="548.0" y="347.0" text-anchor="end" dominant-baseline="central">Streptomyces virginiae LGUV01</text><text class="flag" x="558.0" y="347.0" dominant-baseline="central"><title>neighbourhood truncated at a contig edge</title>↯</text><g transform="translate(566.0,0)"><line class="axis" x1="0" y1="347.0" x2="900.0" y2="347.0"/><polygon class="gene" points="65.8,338.5 108.2,338.5 117.2,347.0 108.2,355.5 65.8,355.5" fill="#d2a956" stroke="#896824" fill-opacity="0.948" data-family="16" data-gene="fig|6666666.279409.peg.4329" data-product="Superfamily I DNA and RNA helicases" data-identity="92.0" data-strand="+" data-start="57534" data-end="59831" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="150.2,338.5 125.9,338.5 116.9,347.0 125.9,355.5 150.2,355.5" fill="#8556d2" stroke="#4a2489" fill-opacity="0.866" data-family="15" data-gene="fig|6666666.279409.peg.4330" data-product="FIG00761799: membrane protein" data-identity="79.4" data-strand="-" data-start="59821" data-end="61308" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="159.1,338.5 160.6,338.5 169.6,347.0 160.6,355.5 159.1,355.5" fill="#56d260" stroke="#24892d" fill-opacity="0.908" data-family="14" data-gene="fig|6666666.279409.peg.4331" data-product="Transcriptional regulator, MarR family" data-identity="85.8" data-strand="+" data-start="61705" data-end="62175" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="173.2,338.5 232.5,338.5 241.5,347.0 232.5,355.5 173.2,355.5" fill="#d2566f" stroke="#892439" fill-opacity="0.93" data-family="13" data-gene="fig|6666666.279409.peg.4332" data-product="putative regulatory protein" data-identity="89.2" data-strand="+" data-start="62336" data-end="65386" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="248.7,338.5 248.7,338.5 243.8,347.0 248.7,355.5 248.7,355.5" fill="#5694d2" stroke="#245789" fill-opacity="0.71" data-family="12" data-gene="fig|6666666.279409.peg.4333" data-product="hypothetical protein" data-identity="55.3" data-strand="-" data-start="65488" data-end="65709" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="253.5,338.5 286.1,338.5 295.1,347.0 286.1,355.5 253.5,355.5" fill="#b8d256" stroke="#748924" fill-opacity="0.931" data-family="11" data-gene="fig|6666666.279409.peg.4334" data-product="regulatory protein" data-identity="89.4" data-strand="+" data-start="65922" data-end="67781" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="297.2,338.5 363.2,338.5 372.2,347.0 363.2,355.5 297.2,355.5" fill="#c856d2" stroke="#812489" fill-opacity="0.948" data-family="10" data-gene="fig|6666666.279409.peg.4335" data-product="Siderophore biosynthesis non-ribosomal peptide synthetase modules" data-identity="92.0" data-strand="+" data-start="67873" data-end="71226" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="372.1,338.5 394.3,338.5 403.3,347.0 394.3,355.5 372.1,355.5" fill="#56d2a4" stroke="#248963" fill-opacity="0.954" data-family="9" data-gene="fig|6666666.279409.peg.4336" data-product="Serine hydroxymethyltransferase (EC 2.1.2.1)" data-identity="92.9" data-strand="+" data-start="71223" data-end="72617" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="403.3,338.5 410.0,338.5 419.0,347.0 410.0,355.5 403.3,355.5" fill="#d27f56" stroke="#894624" fill-opacity="0.917" data-family="8" data-gene="fig|6666666.279409.peg.4337" data-product="hypothetical protein" data-identity="87.2" data-strand="+" data-start="72614" data-end="73318" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="418.9,338.5 433.9,338.5 442.9,347.0 433.9,355.5 418.9,355.5" fill="#5b56d2" stroke="#292489" fill-opacity="0.919" data-family="7" data-gene="fig|6666666.279409.peg.4338" data-product="Low-specificity L-threonine aldolase (EC 4.1.2.48)" data-identity="87.6" data-strand="+" data-start="73315" data-end="74385" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene anchor" points="443.5,338.5 447.5,338.5 456.5,347.0 447.5,355.5 443.5,355.5" fill="#75d256" stroke="#3d8924" fill-opacity="0.949" data-family="6" data-gene="fig|6666666.279409.peg.4339" data-product="GCN5-related N-acetyltransferase" data-identity="92.2" data-strand="+" data-start="74412" data-end="74993" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor="1"/><polygon class="gene" points="483.8,338.5 467.0,338.5 458.0,347.0 467.0,355.5 483.8,355.5" fill="#d25699" stroke="#89245b" fill-opacity="0.92" data-family="5" data-gene="fig|6666666.279409.peg.4340" data-product="Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)" data-identity="87.7" data-strand="-" data-start="75060" data-end="76211" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="510.3,338.5 492.7,338.5 483.7,347.0 492.7,355.5 510.3,355.5" fill="#56bdd2" stroke="#247889" fill-opacity="0.975" data-family="4" data-gene="fig|6666666.279409.peg.4341" data-product="putative acyl-CoA dehydrogenase" data-identity="96.2" data-strand="-" data-start="76208" data-end="77398" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="542.0,338.5 519.6,338.5 510.6,347.0 519.6,355.5 542.0,355.5" fill="#d2c356" stroke="#897c24" fill-opacity="0.933" data-family="3" data-gene="fig|6666666.279409.peg.4342" data-product="Non-ribosomal peptide synthetase" data-identity="89.7" data-strand="-" data-start="77409" data-end="78815" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="617.2,338.5 551.0,338.5 542.0,347.0 551.0,355.5 617.2,355.5" fill="#9e56d2" stroke="#5f2489" fill-opacity="0.974" data-family="2" data-gene="fig|6666666.279409.peg.4343" data-product="Siderophore biosynthesis non-ribosomal peptide synthetase modules" data-identity="96.1" data-strand="-" data-start="78815" data-end="82171" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/><polygon class="gene" points="639.2,338.5 626.0,338.5 617.0,347.0 626.0,355.5 639.2,355.5" fill="#56d27a" stroke="#248942" fill-opacity="0.943" data-family="1" data-gene="fig|6666666.279409.peg.4344" data-product="thioesterase" data-identity="91.2" data-strand="-" data-start="82164" data-end="83156" data-organism="Streptomyces virginiae LGUV01" data-contig="gi|918517531|gb|LGUV01000199.1|" data-anchor=""/></g></g></svg></div><ul class="key"><li>Arrow opacity encodes percent identity to the reference gene of its family; grey arrows have no homolog there.</li><li>A dark outline marks the query&#x27;s homolog, on which every row is centred.</li><li>The reference cluster, whose genes define the families, is labelled in bold.</li><li><span class="glyph">↯</span>Neighbourhood truncated at a contig edge.</li><li><span class="glyph">⇄</span>Row mirrored: the query hit lies on the minus strand.</li></ul><div id="tooltip" role="tooltip" hidden></div>
+<section class="inspector" id="inspector" hidden aria-live="polite"><div class="inspector-head"><h2 id="inspector-product"></h2><button type="button" class="inspector-close" id="inspector-close" aria-label="Close">×</button></div><p class="inspector-meta" id="inspector-meta"></p><pre class="fasta" id="inspector-seq"></pre><div class="cite-actions"><button class="copy" type="button" data-copy="inspector-raw">Copy sequence</button><button class="copy" type="button" data-copy="inspector-fasta">Copy FASTA</button></div><pre id="inspector-raw" hidden></pre><pre id="inspector-fasta" hidden></pre></section>
+<section class="legend"><h2>Gene families</h2><p class="hint">Click a family, or any arrow, to highlight it across every row. Press Escape to clear.</p><div class="swatches"><button class="swatch" data-family="1" title="Probable non ribosomal peptide synthetase protein — in 8 of 9 clusters"><span class="chip" style="background:#56d27a;border-color:#248942"></span><span class="chip-id">1</span><span class="chip-name">Probable non ribosomal peptide synthetase protein</span><span class="chip-freq">8/9</span></button><button class="swatch" data-family="2" title="non-ribosomal peptide synthetase — in 8 of 9 clusters"><span class="chip" style="background:#9e56d2;border-color:#5f2489"></span><span class="chip-id">2</span><span class="chip-name">non-ribosomal peptide synthetase</span><span class="chip-freq">8/9</span></button><button class="swatch" data-family="3" title="Non-ribosomal peptide synthetase — in 8 of 9 clusters"><span class="chip" style="background:#d2c356;border-color:#897c24"></span><span class="chip-id">3</span><span class="chip-name">Non-ribosomal peptide synthetase</span><span class="chip-freq">8/9</span></button><button class="swatch" data-family="4" title="putative acyl-CoA dehydrogenase — in 8 of 9 clusters"><span class="chip" style="background:#56bdd2;border-color:#247889"></span><span class="chip-id">4</span><span class="chip-name">putative acyl-CoA dehydrogenase</span><span class="chip-freq">8/9</span></button><button class="swatch core" data-family="5" title="Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1) — in 9 of 9 clusters"><span class="chip" style="background:#d25699;border-color:#89245b"></span><span class="chip-id">5</span><span class="chip-name">Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)</span><span class="chip-freq">9/9</span></button><button class="swatch core" data-family="6" title="GCN5-related N-acetyltransferase — in 9 of 9 clusters"><span class="chip" style="background:#75d256;border-color:#3d8924"></span><span class="chip-id">6</span><span class="chip-name">GCN5-related N-acetyltransferase</span><span class="chip-freq">9/9</span></button><button class="swatch core" data-family="7" title="Low-specificity L-threonine aldolase (EC 4.1.2.48) — in 9 of 9 clusters"><span class="chip" style="background:#5b56d2;border-color:#292489"></span><span class="chip-id">7</span><span class="chip-name">Low-specificity L-threonine aldolase (EC 4.1.2.48)</span><span class="chip-freq">9/9</span></button><button class="swatch" data-family="8" title="hypothetical protein — in 8 of 9 clusters"><span class="chip" style="background:#d27f56;border-color:#894624"></span><span class="chip-id">8</span><span class="chip-name">hypothetical protein</span><span class="chip-freq">8/9</span></button><button class="swatch" data-family="9" title="Serine hydroxymethyltransferase (EC 2.1.2.1) — in 7 of 9 clusters"><span class="chip" style="background:#56d2a4;border-color:#248963"></span><span class="chip-id">9</span><span class="chip-name">Serine hydroxymethyltransferase (EC 2.1.2.1)</span><span class="chip-freq">7/9</span></button><button class="swatch" data-family="10" title="Siderophore biosynthesis non-ribosomal peptide synthetase modules — in 8 of 9 clusters"><span class="chip" style="background:#c856d2;border-color:#812489"></span><span class="chip-id">10</span><span class="chip-name">Siderophore biosynthesis non-ribosomal peptide synthetase modules</span><span class="chip-freq">8/9</span></button><button class="swatch" data-family="11" title="regulatory protein — in 7 of 9 clusters"><span class="chip" style="background:#b8d256;border-color:#748924"></span><span class="chip-id">11</span><span class="chip-name">regulatory protein</span><span class="chip-freq">7/9</span></button><button class="swatch" data-family="12" title="hypothetical protein — in 7 of 9 clusters"><span class="chip" style="background:#5694d2;border-color:#245789"></span><span class="chip-id">12</span><span class="chip-name">hypothetical protein</span><span class="chip-freq">7/9</span></button><button class="swatch" data-family="13" title="putative regulatory protein — in 7 of 9 clusters"><span class="chip" style="background:#d2566f;border-color:#892439"></span><span class="chip-id">13</span><span class="chip-name">putative regulatory protein</span><span class="chip-freq">7/9</span></button><button class="swatch" data-family="14" title="Transcriptional regulator, MarR family — in 7 of 9 clusters"><span class="chip" style="background:#56d260;border-color:#24892d"></span><span class="chip-id">14</span><span class="chip-name">Transcriptional regulator, MarR family</span><span class="chip-freq">7/9</span></button><button class="swatch" data-family="15" title="FIG00761799: membrane protein — in 7 of 9 clusters"><span class="chip" style="background:#8556d2;border-color:#4a2489"></span><span class="chip-id">15</span><span class="chip-name">FIG00761799: membrane protein</span><span class="chip-freq">7/9</span></button><button class="swatch" data-family="16" title="Superfamily I DNA and RNA helicases — in 6 of 9 clusters"><span class="chip" style="background:#d2a956;border-color:#896824"></span><span class="chip-id">16</span><span class="chip-name">Superfamily I DNA and RNA helicases</span><span class="chip-freq">6/9</span></button></div></section>
+<section class="warnings"><details><summary><h2>Warnings (9)</h2></summary><ul><li><b>Streptomyces flavotricini JNXV01</b> neighborhood truncated: contig JNXV01001027.1 holds 3 CDS, wanted 21, kept 3</li><li><b>Streptomyces sp. H021 LGDR01</b> neighborhood truncated: contig gi|925499314|gb|LGDR01000273.1| holds 113 CDS, wanted 21, kept 16; it defines the gene families, so every other cluster is compared against the fewer families this window holds <span class="remedy">no --radius recovers genes past a contig edge; to define more families, pick a reference whose homolog sits further from one (-s), or a more contiguous assembly of this genome</span></li><li><b>Streptomyces virginiae LGUV01 [fig|6666666.279409.peg.884]</b> neighborhood truncated: contig gi|918510222|gb|LGUV01000375.1| holds 39 CDS, wanted 21, kept 20</li><li><b>Streptomyces virginiae LGUV01 [fig|6666666.279409.peg.4339]</b> neighborhood truncated: contig gi|918517531|gb|LGUV01000199.1| holds 75 CDS, wanted 21, kept 16</li><li><b>Salinispora pacifica CNT003 AZWE01</b> neighborhood truncated: contig AZWE01000038.1 holds 36 CDS, wanted 21, kept 13</li><li><b>Streptomyces sp. NRRL F-2664 JOFX01 [fig|6666666.279361.peg.1627]</b> dropped: shares 0 gene families with the reference cluster, needs 2 <span class="remedy">lower --min-shared-families, or raise --e_cluster</span></li><li><b>Streptomyces yangpuensis LBMK01 [fig|6666666.279404.peg.1632]</b> dropped: shares 0 gene families with the reference cluster, needs 2 <span class="remedy">lower --min-shared-families, or raise --e_cluster</span></li><li><b>Nocardia sp. NRRL S-836 LGDY01</b> dropped: shares 0 gene families with the reference cluster, needs 2; this genome now contributes nothing to the tree <span class="remedy">lower --min-shared-families, or raise --e_cluster</span></li><li><b>Streptomyces virginiae LGUV01 [fig|6666666.279409.peg.884]</b> dropped: shares 0 gene families with the reference cluster, needs 2 <span class="remedy">lower --min-shared-families, or raise --e_cluster</span></li></ul></details></section><section><h2>Clusters not shown (4)</h2><p class="hint">Fewer than 2 gene families shared with the reference cluster, so these are not homologous neighbourhoods.</p><table><thead><tr><th>organism</th><th>query's homolog</th><th>shared families</th></tr></thead><tbody><tr><td>Streptomyces sp. NRRL F-2664 JOFX01</td><td><code>fig|6666666.279361.peg.1627</code></td><td>0</td></tr><tr><td>Streptomyces yangpuensis LBMK01</td><td><code>fig|6666666.279404.peg.1632</code></td><td>0</td></tr><tr><td>Nocardia sp. NRRL S-836 LGDY01</td><td><code>fig|6666666.279407.peg.6778</code></td><td>0</td></tr><tr><td>Streptomyces virginiae LGUV01</td><td><code>fig|6666666.279409.peg.884</code></td><td>0</td></tr></tbody></table></section><section><h2>How this was produced</h2><table><thead><tr><th>step</th><th>tool</th><th>version</th></tr></thead><tbody><tr><td>search</td><td>BLAST+</td><td>2.12.0+</td></tr><tr><td>aligner</td><td>pyfamsa</td><td>0.7.0</td></tr><tr><td>trimmer</td><td>pytrimal (automated1)</td><td>0.8.5</td></tr><tr><td>tree</td><td>FastTree</td><td>2.2.0</td></tr></tbody></table><p class="hint">CORASON 0.1.0. The full invocation is in <code>params.json</code>; the data behind this page is in <code>corason.json</code>.</p></section>
+<section class="sequences"><details><summary><h2>Protein sequences (153 genes)</h2></summary><p class="hint">Click any gene in the figure to inspect one. The blocks below are plain FASTA — searchable, selectable, and copyable without JavaScript.</p><article class="fasta-block"><h3>Streptomyces flavotricini JNXV01<span class="dim"> · 3 genes</span></h3><button class="copy" type="button" data-copy="fasta-0">Copy FASTA</button><pre class="fasta" id="fasta-0">&gt;fig|6666666.279332.peg.5411 hypothetical protein
+MAGLLARLDAVRWAVGDAARDLDEGRLTPGEAAGLIALTAETTLDVTRDAVHLHGASGLV
+RDGLVAGCYRRAAWEALRCGRPAQLWDIAAHTP
+&gt;fig|6666666.279332.peg.5412 GCN5-related N-acetyltransferase
+MSLEVRPATADLWDDVRKVLQPKPSAHTCWCMAWRLSTGDYGRMTAQERGEHLRTLTEKA
+DPPPGVLGFLDGEVAGWCNVAPRRQLDRLTSSKTITPVDDVPVWSVTCFVVRKEFRGKGV
+ASGLLEGAVEHARENGAPAVEGYPVDPEGGRVNPTLAYVGTMDMFERAGFRRIQRTEAKS
+DKRHRWIVRRDLV
+&gt;fig|6666666.279332.peg.5413 Low-specificity L-threonine aldolase (EC 4.1.2.48)
+MTTVGCGVADLRSDTVTRPGPGMRAAMAGAEVGDDLFGEDPTVRALEERVAGLFGFPAAL
+FTPSGVMANQIALQLLVAPGEELVCDAEAHVLAHEEASPARYGGIQTRTVTAERGVVTPE
+LLAGVLRRGNAYTLGTRAVEVEQTHTRAGGTVHPLGTLRAVRELTSGAGVAVHMDGARIW
+NAMAATGTQAARYGETADSLSVCLSKGLGAPVGSVLLLRSEHLPRARKLRHGLGGGMRQS
+GILAAAGLYALDHHVERIAEDHENAALLAAGLRDAGFAVRPPETNIVLVRVPGADEVVVR
+AAQEGVLVTAPDPDTVRLVTHLDAGRKACRRAVEVLTAVMADVVAAGA</pre></article><article class="fasta-block"><h3>Streptomyces sp. NRRL S-237 JODA01<span class="dim"> · 21 genes</span></h3><button class="copy" type="button" data-copy="fasta-1">Copy FASTA</button><pre class="fasta" id="fasta-1">&gt;fig|6666666.279350.peg.698 MbtH-like protein
+MPTTHQVLVNHEGQYALYPATRETPDGWTPAGFDGTEDECAGFVDAHWPDTRPLSLRGA
+&gt;fig|6666666.279350.peg.699 putative cytochrome P450 hydroxylase
+MEIDLLDPGPFGRNDFWPTFTWLRAHSPVHWHPEPGSDDGGFWALSRHRDIMKVYADSDT
+FSSARGMRLGSDPAAVAAVAQRMLIVSDVPHHTRLKRALHQAFGPQQMPRLEAMVEKVVG
+ELVTEAVERDELDFIDLAKQLPNRVVCAMMGIPRADWAWIGALTTDAFDSPDDEVRTNAH
+SEIFLYFIELLAERRARPGDDLVSQIAHDTLVDEGDGVERPLSDHEIVFNLNGVLSGANE
+TTRYSAAGAVHMFAEHPDQWRLLRGLGQGGIAPAVEEILRWTTPGVHALRTAVRDTEING
+IPVAAGARVTLWNVSANRDEDVFADPHAFRVDRRPNRHVAFGHGRHLCLGARLARFELGA
+LLTEMLGVLDGFELAGPVTFNSSNFTWGINSLPVRLLRSRAFAK
+&gt;fig|6666666.279350.peg.700 non-ribosomal peptide synthase/polyketide synthase
+MTTALVDFNRSDAAFPTTGYPQLLAEQAARTPRATALAQGDRSWTYAELEAATNRLAHAL
+IAHGAAAGTRIGLCYPRSADYVIGSLAILKTGAAIVALDPVNPDDRLAAMIADAAPLLVL
+TPADLGHRIPEDIPQAEVATAGAGLPDTAPEVVTGPDTVSHLIYTSGSTGTPKAVLERHG
+ALTNLVHWTTRAYGVRPGDRASWMSTPGFAVQIMEWLAYLPAGAAIHIPEAGQAQTPEQI
+RDWLVAEGITHTMLVAALAEPAWGLRWPADTALRILVTTAERVHSWPPVETPFRVVMTYG
+TTETTNVLSCLDLGAGIDFTSQATSDEVRATRQVPVGVPIANLRVHLLDEDGSPVPEGEV
+GRLHVSGAGVAAGYHGRPELTAAKFHPNFCADDPHPVLYDTGDLARRREDGAVELLGRSD
+SQVKIRGFRVELGEVETHIARLDDIAEAVVVTQERGPGDKRLIAYVSPAGAAEPDSAAVR
+AEVARTLPYYMVPATVVVLPSLPRLPNGKVDRRSLPEPPEGRDAVGAGYEAPRNEVEDGL
+SRLWSDAFRTDGVGIHDNFFELGGHSLLAFQLIDAIRRRYSVELSLSDLSTCPTVAELAT
+LVTTERAGGRGSFGGLPAIVPDPAARFEPFPLTESQQALWIGRGGLVELGNVGCHGYFEW
+ESEKLDVPRFEGAWRRLVERHDALRTRVLPDGTQQVFEEIPAYEIPVTDFGGLDEEARQG
+ELAGLRERLSHQVLDGDAWPLFDVRISLLGGGRARIHLCLDFLVADAWSYFQVLIPDLVT
+YYVEPGAELAPLELTFRDYVLAVGNSLRDSELYRRSEWYWRDRLATLPPAPELPERPADA
+PELPVRFERRSHVVAPERWSRIQERAHAREVTPSGVLAAAYAEILGRAAGQARFTINFPL
+FNRLPLHPQVNSLLADTTTTLLLAVEQTESTFAGRAQAVQRRLWADLEHRYFSGVQVLRE
+LTKLRGSLAPAMPVVMTSLAGHPPQYEETELGAPVYGISQTPQVSLDFQVFEKPDGLTFN
+WDFLPAVYPDGLIDSMFEEFTALLDALAEDEIWERHSPPPGEESAAPGKTEERDTGDAWE
+RYWAGIRRTGRGGDVIWDADSGEEFHWLLDQARRHFRGGLPVIDLGCGNGRYSRELAPHY
+PSVIGVDVSASAIEHAKREAEGVPNVDYLAIDMTDAEQAAVLGEGPYNIFVRGVFHVLDS
+EARARLAAVADRLLGDEGTLIVHEPDYSSNSFGYLGFVGGKRGRAEDLVGPLEAAGVRHS
+HRFTRPELAEAFGADGWEVVEDEAIELHAIDPQSDSDALRLPGYYAVLRRKR
+&gt;fig|6666666.279350.peg.701 hypothetical protein
+MERRTTTDRLLRARAQAIGGEVREESVAAVLDRVLAVQAQDLPAAALGLRVRARGLTQDA
+VRRATDIERTAVRGWFMRGTLQLVPAADARWLLALFGPVYLALAARRLRELGLDESLCTR
+SERLITEAIGAEGPLTRAQLTDRLTTLGVEPKGQSAFHLIRRAALAGRVCHGPQREGEAT
+FVLLDDWLPATGPLPFTGAAAERELARRYRVAYGPSDALDFVHWSGLKATTGKNAWAAVR
+ETGPEPLPTPDEPDVRLLPAYDNYLVGYRSRDLSVPAAHERRVWPGGGQIRATVLVDGLA
+VGTWSGGRRGAPVTVEPFPGTEPHTPAVTAGIARESADIARFSS
+&gt;fig|6666666.279350.peg.702 major facilitator superfamily MFS_1
+MALGRHSDFNRLWFGQTVSNFGDKISLLALPTLAVVVLDGGALEVGVLGALRFLPFLLLA
+PIAGLVADRVSRRTVMIVADLGRFLALATIPLAFALDNVSMTHLFVVAGITGCLTTFFEV
+SYQSWLPQLIGTENLIEGNTKLQISRSVAEAVGAGAGGALIQLLGAARAVTADAFTFLIS
+LVALLVIRHRDVRERTEERKASAKEEMKEGMRTLFGNPVLRGLFTANVVVNLGAAMGDAI
+LIVYAYKVLDLSPGQVGVAFAVMSVFVIVGAVLSEVVSKSLSVGRLLVITAVVLGAGYIL
+VPTGGAIGGFVGLIVVQAIIGFVSPMFDIHVLSLVQGVTPNEQMGRVSGTALSAVYGALS
+LGYFAGGALGEAIGLTAGLAVAGTVTIVGGLTLLTGPVAKIKEMPAGDNAEEGSPAADEA
+RITA
+&gt;fig|6666666.279350.peg.703 Probable non ribosomal peptide synthetase protein
+MSESLAERIAALPKSRRALFQALTGRTGGRAAVREDPEPAPRDPAEAPVLSFAQRRLWFI
+DQLQPGSPAYNVPVATRIRGPLDVPALHAALQDIVDRHEVLRTVYTYQEGATEAVPRVID
+GYRLPLPLTELPDEAAARPFYDADAGAPFDLAGAVPLRARLGRIDAEDHVLVLNLHHIVT
+DGWSMRVLYTELERAYAARTGAPTEATAPLALQYADFATWQRRRVSGDRLESLTSFWREE
+LGGATPVDLPTDRPRPPVFGHAGASRYIDLPPRLIARLREFGKSEGATLYMTMLAGFAAT
+LRRWTGQEDIVVGTSVSGRDHPAFGELIGFFVNTLPLRIRTGGDPGFAELVRATRHTTLQ
+AYAHQELPFDLIVDALGLPRDPSRPPLTSVMFLLDETPDTAPGLAGVATEPIDFSSHATK
+YDLMISVHDTGTAVRALVEYPTALFDATTVDRLLGHFLTTLEGALDRPDAPLSALPLLTD
+AERRAALDDWNATRTPFPQDACLHELFEQHADRRPDAPAVILGGLGGWNITYRELEERAN
+RLAHRLIEAGAGPDRTVALCLRRGPGLVTAILAVLKAGGAYVPLDPDYPAERLALLLRDS
+APPIVVSDAELIGRLPVPAGTAQVLLDTDRAMLAELPATRPAVPVTSRDLAYVIFTSGST
+GTPKGIALEHRGVVNNLLDLNRSYGIGPGDSVLALSSPSFDMSVYETLGILAAGGTLVLP
+DPAAAKDPAHWADLVERHGVTVWNSAPALLGLLADQLEHAGGPRLPKLRTAFLGGDWIPV
+TQPDRIRAFAPGLSFVALGGATEASIHSVEFPVGRVDPEWTKLPYGRPMANQLTYILDPN
+DRLVPVGVPGELHLGGVGLARGYLNRPELTEEKFVHVELEPGRTERLYRTGDLARYGTDG
+TVELLGRTDFRIKLNGLRIEPGEVESALRDRPGVREAVVAARRTAGSDRLVGYVVPEEGA
+DLDTAALRTALAAVLPPHCVPAELVALERLPLSPNGKVDRGALPDPRPAAPATGRPAASA
+PADTDPVALRIAAVWAEVLGVPEVAPDDDFFALGGDSFAAVRAVRAVATALPDGPAAALR
+VVDLFSNPTPAGLAARTAELAGTDPAAGPRQHRLLHRLTPERPAGTTALTLVCFPHGGGD
+AIAYQPLAAQLPPHIELLAVSPPGHDPLRPGPMLPVPEFAELAAEEIARTVKGPYAVYGH
+CAGVVTALETTHVLERLGQRPIALDLAAALPEEDPEYALEMERVSGDDDLVAYLTTMDGF
+DGVLDDSDLTAVLRMVRHDMTEAARFFARTPDGYDRPLATPLTCIIGDADDATEGYENGY
+RAWGRYAADVRLAVIPGGRHYFAKHLPDALAALLADLHRNGGTHV
+&gt;fig|6666666.279350.peg.704 Siderophore biosynthesis non-ribosomal peptide synthetase modules @ Bacillibactin synthetase component F (EC 2.7.7.-)
+MSDLAERLGRLPQGQRSRLLGRMRNQMTAGVGRRIELKRADHGPRSRSSFQQEQMWFVDK
+LGAGKARNNIALAIGLGGPLDRAALHEALNAVVARHQVLHSKLVEIDGVPWQEPVPSFVL
+GVKSTDLAGSEDADRELAELTASCAAAPFDLAAGPPVRAHLVRLAPEHHVLLWVVHHVAW
+DPGSTRIFTEELTAGYAAAAAGKRPESPRLAVEYADFAAWQRAKLDNDEHGRALATKWRQ
+ILAGAVATEVLPDHPRGPETRGDGRGLKLTLDQKLLDRLTELADANSTTVFTTLLAAFNA
+LLRHWTRTEDVVVGTASASRPHPDLEQVIGCFVQMITLRTEVTDQLTFRELVTRTAASVM
+DSFTNSELPFEQVVEAVRPVRDPLRHPLFQIEFTSLGRWGTHRAQAADVEFTMDQLHDGA
+AKFDMSFLVGENDGLELSLEYNTSLYRHGTASALLGAFRQVLEQVAENPDLQVGDISLVE
+EPAASRHARELSRGGPVDEAAWTTTLDRAFRERATIHPDAVAVRHGSTRLDYAALDRWSE
+AIAHRLRDRGVRHGDPVAVCVSRGPAAVAGVLGVLKAGAHYIPIDPAAPAERTRTVLADA
+KVRHALVDEAAQLPVPLELVTTGTAAPVREVPSLAPTATPGDLAYVLYTSGSSGTPKGVM
+IEHRSVTHFSRTIAKAYEIRAEDRVLQFAPLTFDVSVFEIFTTLLAGGSLVIATDDERRD
+PALLQTRMREDAVSVAELPPALLPLLDQAGLPDLRLVSVGGEAFPGRLVAEWTAGERRFV
+NGYGPTEATVAVTLMDCTGSYDRNPPIGRPMPGHQAFVLDERLRPVPPGVPGELCVAGPG
+VARGYLGRPDLTADRFADNPYADGPETERLYRTGDLVRWLPGGNLDFLGRTDRQLKVRGH
+RIEPGEVESVLTGHPSVQQAVVVAQPAAGGERMLAAYVTVEQVGSYASEVADAEGLRAYA
+AGRLPGYMVPVVVVLDELPLTPHGKVDTAALPQPTELSAEGGTAPRDAIEEQICRDILTP
+LLEWQNPDVEGDFFALGGSSLQATIVVSRVRALFGIDIALADFFGRPTVSGLAELVRTAK
+AEAAGEQDRLLAVFEQIENMSDDEAAALLGSLQHPDGP
+&gt;fig|6666666.279350.peg.705 Non-ribosomal peptide synthetase
+MADPAGLEGALAALPEAKRELARLMLAARRPVPAHPAPRSGAGPVPPTALQSRLWRRERT
+HPAVATGSHALRLTGPLDPRRLVEALTGVLRRHEALRTRLTVSTTGQPRLHVDEEPVLRL
+TRADLSGFTPQAAAERVALQSTESASTVLDLESGRTSAFRLLRLAPDEHVLILASHLAVF
+DGWSSGVFLADLAAGYRAGPTGLAPPDLQFPDYADWQHRWLAGPDGSAELARRRAVFAAD
+PPAPRAPGGFERGHLPVRLAREPVDAGLELGAAEGATPFMTLLAALAVVLARRQGRTSQV
+IGTPAAGRFAGALEGAVGQFTTVVPIRLDLAGGPTFRELLHRTRAAVAEALAHQRLPVDV
+LFDDGTPPPYSVLFALHNYPSVPLDLPGIEVGQLPGPPARHLELYSPDPAAALACIGLVE
+RDGEIGGTAEYNRHAATPEDVRGLLTGIEDVLDRAVAAPASPLTT
+&gt;fig|6666666.279350.peg.706 Acyl-CoA dehydrogenase, long-chain specific, mitochondrial precursor (EC 1.3.99.13)
+MLTTEFYRAPADCGLVRSGADVPRTPMRALREDIHDILVSAPVAEARRTRDPRPVHRALG
+ERGLLAPQWPEEYGGRGISQVAAAVLVEELAMHDVPDLLHTLTVQIVGSTLLNVASPAMK
+ARHLPGFAAGTAFGCVLFSEPQAGSDLNILSTRAVSDGKGGYKLYGTKVHSLFARLADYG
+LCLARGEDDAFSLFLVPLAQPGVTIRQIPGMGDDAFHEVTLDGVAVTADDVVGETGQGWA
+IVVKTLAFERTGLDYYVKALRWYRAAVERLEVHTDRLEAGQHDQIGLAKLNARLLAAGTL
+VRRVLTRLDRGELNEDEAAAAKWYTTELAAEVAWWAAELDGDRSMTLDDPEVDGVAHPLD
+AALREAPGMRISGGTAEMMLETLARLRLDSGAEVRP
+&gt;fig|6666666.279350.peg.707 Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)
+MTSQAVGGNGTGGRSTAPSERWREREDEDSLFRQLRLTVRQGLEVDGDTAAGAWEALTQV
+GAWEFALPIGHDGLDLGQAVVAMVCEEAGNAMQPLPLTDTLLALDLISGLGPLAPEAADI
+LLDQVRTGEVALAVPGRLPDPRGTVPPGITWKPDPDTGAVILTGTGGPFAAGVAPGALLV
+LADGPDGPCVALVRLPTEGVQVRPLRDHGGGAVASAVFDEVRLPAEAVLLSGLAAEQALA
+RVGLRAAVHQASLLAGITAAALTAVVSRIRGRQQFGQALVKHQGPRLRVAGLLARLDAVR
+WAVGDAARDLDEDRLSAGEAAGLIALTAETTLDVTRDAVHLHGASGLVRDGLVAGCYRRA
+AWEAMRCGRPAHLWDIAAHTP
+&gt;fig|6666666.279350.peg.708 GCN5-related N-acetyltransferase
+MSLEVRPATADLWDDIRQVLQPKKSAHTCWCMAWRLSTGDYGRLTADERGEHLRGLMEKA
+DPPPGVLGFLDGEVAGWCNVAPRRQLDRLTSSKTITPVDDLPVWSVTCFVVRKDFRGKGV
+ASGLLEGAVEHARAHGAPAVEGYPVDPEGGRVNPTLAYVGTMDMFERAGFRRVHRTEAKS
+DKRHRWVMRRDLV
+&gt;fig|6666666.279350.peg.709 Low-specificity L-threonine aldolase (EC 4.1.2.48)
+MSIGSFETVDLRSDTVTRPGAGMRAAMATAEVGDDLFGEDPTVRALEDRLAGLFGFSGAL
+FTPSGVMANQIALQLLVGPGEELVCDAEAHILAHEEASPARYGGIQTRTVTAERGVVTAD
+LLAGVVRRGNPYTLGTRAVEVEQTHTRAGGTVHPLATLRAVRELTSGAGLAVHMDGARIW
+NAMAATGTSAHAYGRTADSLAVCLSKGLGAPVGSVLLLAAEQLPRARKLRHGLGGGMRQS
+GILAAAGLYALDHHVERIAEDHANAALLAAGLRDAGFTVRPPETNIVLIEVPGADEVVAR
+AAKEGVLVTAPGPETVRLVTHLDAGRQACRRALGVLTAVMTDVVTGTRDTAAAGRS
+&gt;fig|6666666.279350.peg.710 hypothetical protein
+MTFSGFPPSALRLYEDLAADNDKEAWRLRHRERYERDVRAPMDELAAELSTHFVESAFRE
+STGAGRVTVLGPVRDTRMSHDKSPYKTYQGAYLDLLPCLGLWVHLDRHGLYASGRWYPYA
+GAEVARYRAAVEEEDGGAELAAIAGRLEAQGFTLGGDRLKSRPRGVPADHPRLGLLRHRK
+IDAGRRFGPDAGLHTARAGELVRETWQLVRPLLDWMAVRDLTPQPRERGVDVPS
+&gt;fig|6666666.279350.peg.711 Serine hydroxymethyltransferase (EC 2.1.2.1)
+MSLTLPAPVTEPELPAAPGAGSGPEPDPDLVDFAGHAARRLRERDAQLYALLARESARQR
+DTLMMVAASSVADPSVLACEGSALGNLTAEGFPGHRYHAGCGVADEIERLAIDRACAAFE
+AQDAIVQPHSGSSANLAVITALLNPGDSLLGLDLDCGGHLTHGSPASVTGRYYRAHGYRV
+TPDGLLDYDQIRELALEHRPKLIVCGASAYPRSIDFARFREIADEANAYLLADISHIAGL
+VAAGLHQSPVDHAHVTTTSTYKQLYGPRGGLILLGREARKAGPERGTLAATLRRAVFPFT
+QGTPDLASVAAKARALDFVASPDFAELAKRLADGAQAIAGRLSDRGFRLVTGGTDTHMVL
+LDLRGTGVTGDVAEQALESCGIVVNRNRVPGDTTPVRVTGGLRLGTNTLAARGMDHAVAA
+ECADLVADVLVALRAQGGVLPDALRDRVRTRVRELCAAHPLPGYLP
+&gt;fig|6666666.279350.peg.712 Siderophore biosynthesis non-ribosomal peptide synthetase modules
+MTELLPARADSAASFPMTETQQALMIGRGEAVELGGIGCYGYFEWERADLDPERFAAAWR
+KVVARHDMLRAIGRTDGTQWVPADPLPFDIPVVDLGELSADASRERLAALRDEMSHVVFP
+VGSWPLFDLRIIRLGGPGNLSRVHLGIDLQVLDASSAFQVLFPELVDLYEDPDAELPEPG
+ISFAEYARWRADALPHTEAFRAARDYWVERVPTLPPAPSLPTGSSTDPGREVRFDRREHR
+LSPTEWQRFSARAHEAGLTPSVLLTAAFAEVVRCWAEESDFTINYPIFQRPAVHPDITGV
+LGDFTNAVMLAADGSGATFLDRAHALRDQLARDAEHGSFNGVRVLRELTRLHGVGAQAGM
+PVVVTSLLDYPVRRPVTDLGREVYSISQTPQVSLDVQLRELAGELRVIWDFVDGAFAPGF
+IDAAFGVYVDLLERLTRDPEALRTGRFDLIPAAERTLRRQVNDTAGQIPYTTLHELFARQ
+AELTPDAEAVVDASGRRLSYAELASYAWRIGHTLRDHGVGPGELVAVVMEKGWEQYAAVY
+GILASGAAYLPLDPSVPAERLRRLLTEAKVDRILTQSWLDSRISWPPTARRYRVDKDFES
+GNATRPETAQTPADLAYTIFTSGSTGEPKGVMVDHIGVVNLIRDVATRFEVGARDRLLAI
+SGLHFDASIYDVFGVLTQGGTVVLPPPFEHAEPDVWADLVRTERVTLWNSVPVLMELLVG
+EAEVRERRGGDRPLESLRLSVLSGDWIPLTLPDRLRAQSPRIEVVGSGGPTETICWSLFQ
+PIGEVDPSWTSIPYGKPITNQRYYIVDAAGYERPLGVVGEMAVASDVGLALGYWNDAERT
+ANRFVHLPESGERAYLTGDLGRYLPDGSIEILGRDDFQVKIQGHRIELGEIEAVLRQDAA
+VEAAVVVAPASAHGVRRLHAFVVAAEDAAGPVLERLAAQLPGYMVPAALTVLPELPLTRN
+GKVDRLLLSSSAGRQQSADEAAVRDAGDGPGSALELVLCAAVADILGLDGVAPGDNFFSL
+GGDSLSGTRLAGLLKELLGVPVPVKTVFQNPLICELAEKIAADEQHGAEAVAAAEAFGEL
+EAEADEAGASA
+&gt;fig|6666666.279350.peg.713 transcriptional regulator, SARP family
+MLGPVEVRRDGRRVALSGAKLHTVLAALLVAREEVISDERLCRLLWGWAPPATVSAQLYT
+YVSRLRKILGDDVLIDRRPPGYAMSIGNATLDLNEFEKLALGGREALLAEDFEKAGELLR
+GALARWNGLPFANATEYLADAEAPRLTEARAVTLEHRIAADLALGRHEQITGELTGLVAE
+FPLRERIRCQLMTALCRSGRQADAIHLYHHGRAVLADELGVNPGEELQATYRALLEGTLD
+RRPRTAPDAPAGPRRDAAGRPDGAPAMLPPDTVDFTGREPELELLCRALAPDAQGTGRPR
+RVLVTGMAGLGKTALAVHAAHRCRRHFPDGQLYADLRAPDGTPRHPTRVLRGLLRALGPM
+DDVPAAEDQDQLVRLYRERTRGKQLLIVLDNASGAAQLGPLLPNTPEPAVLVTGRTALPT
+VAGAHTVALAPLALRDSLELLSAAAGPARVASAPGAASSIVEHCAGLPLALRIVGTRIAA
+RPHSTPDRLARRLADPVTRLRELHSGDLDVHSSLLPSWRALDAEVRSVFPALAALGPQPF
+PAADAAVSLGLPEVEAERLLEALADAALLEVSGADERGQPCYLFHPLVRLFALSLGEGAA
+PDREAAARTEHNRRLTHRP
+&gt;fig|6666666.279350.peg.714 hypothetical protein
+MRSTRTAKTANTTAAACLVVLAGMFVGTGAASAVLADTHTTVQADGDMPWGVVKPLDPPR
+HGSAGKHGDMPWG
+&gt;fig|6666666.279350.peg.715 putative regulatory protein
+MLGPLLVQTDDGPLRINGRRQATVLAMLVLYADRIVSVDTLVDAVWPESPPATARNQIAI
+CVATLRKTFKQAGVTDLLITSPPGYLLAKGEHRIDVQEFLERAEQGRDAARHGRTEEACT
+QFEEALSIWRGSALDEPSGSRLEAETTRLEQMRLALMEERAGLMLQLGRHRTLTGELTEL
+VARHPLREQCREHLMLALYRSGQRAEALEVFLHGRRLLTEQLGIEPGPGLRQLHELILRD
+SPELTRPPATAAPAPAALSTIPAQLPADVMAFTGRQREMTSLDRLLKEPYNPHTPALATI
+VGVGGVGKTALAVHWASQVADQFPDGQLFADLRGYDEEHAPVSPAAVLDRFLRALGIGAP
+QIPADPDERASLFRSLLSTRKTLIVLDNVRSFDQLRPLLPGGGRSVVLATSRESLGDLTG
+DYTALTLRLRMLEPTEATALLIKLAGADRFGSDPVAVEQLGALCDCLPLALRIAGARLAA
+KPGLSVRSLVARLRDHRSRLDVLSPGEGGVRAGFRLTYRDLAPEAARMYRRLGLLRTADF
+AAWAGAAVLDTDVWHAEELIDHLVDAQLLEVADAEPGRAARYRFQDLLRLFARERAESDE
+PEGETDAALERAFASWLWLAEEAHRRIDGREFPVGRTPAPAPRFLPELADELLATPMDWF
+ESERTAVTDLVAHAAETGRARYAWTLTESAVPHFETKNYLEDWQRCAEQALAAARRTGDE
+PGEATMLRLLGSLAIYQRRYEQAEGWNMAALRLLRNAGDMGGAALAQRNLAMCARFQGDW
+KRALEYCEAALGGFHASGDIGNEAHLLGFQAQIELDRGNVGGALPLAEQAVALSRRTGSV
+RAEAQSVYRLAEVRLRAGDLDEAAEAFGAVLRLTRGEGDRVGEAHALRGLGQTQWSQGLL
+PAAGGTLQQALEITDELADRFLYARVETDLGCVEAIGGRPAEAAERFRRARAAFGEVGAQ
+PWRAQADRLLAAVQGASGTAGEPGGTGAGALPHRSFTAAELTELLTHPEG
+&gt;fig|6666666.279350.peg.716 Transcriptional regulator, MarR family
+MTRTAEFGEAEAFSRAAVAVFRLNGRFTAALDRLALASGLSAARWQILTTVTEESLSVSA
+VARRVGTTRQSVQRIADLLVRQGLAIYLDNPAHRRAKLLTATEQGVAAKREIDSCLAELA
+RQLCEGLGGEGEVHRTAEVLRGLSGALSSIGSDDSA
+&gt;fig|6666666.279350.peg.717 FIG00761799: membrane protein
+MAPDPGRMRLRNSARAVIGVAAAVALAEVCGLSLTASITGGLAALLALFTVLDGHVRAQR
+LTTALLPVAGFPVLTLATTLHGVPLARDAAFLAVVFAGVYARRFGPRGHALGIFGFMMFF
+VTQFLHARPGQLPELYAAVGLALLAAGAVRFLLWPIERRTPPPAAPPGLPGTGLARPTTR
+QAFQATAACAFALGIGQALSDDRWYWAVGTAWWIFVNTTSRGETLVRGFRRVLGTVVGIA
+AGLLIAVPLHGAPVPTAALVAVCVFGIFYTAAPSYSWMMFFVTVMAGLLYGLLGVLHPGL
+LLLRFQETAIGALGAALAVVIILPVTTHAANDAWIQRALHCVRAATAAALDRLAGHPDAD
+PAPHAAELELLLGRVRMALAPLVHPLSPLRARKARARQVLALLDDCARDVRGLVAVAADP
+QASHDARLAAACWRVEAAVEALTAPHGTPGPATVPQPRPAAAEPALAHLHGLEHTLVALA
+TPLRTDPRAPLVISA
+&gt;fig|6666666.279350.peg.718 Superfamily I DNA and RNA helicases
+MSTEEFRKEQQFVTDLYRRLDGLRDQAEQAVEGALRDVGTGFQARLERDVLVAEQSGLLS
+ALNAGENGLCFGRLEFSDGRDHHIGRLGIRADDAERTPLVLDWRADVARPFYLATGHTPM
+GLRRRRHISSRGRVVTALHDEILDLTDAERTGHEGADADAVLLAALDAARTGRMHDIVRT
+IQAEQDRIIRSTHRGVLVVEGGPGTGKTAVALHRAAYLLYAHRELLAKRGVLIVGPGPAF
+LGYIGGVLPALGETGVLLATPGELFPGVHATGTDRPGAAAVKGRAAMAEVLARVVADRQC
+LPETVPADTGEEYDTVPEPALEIDHEEYGTLLLDRTMAYGARDRARATGLPHNQARPSFA
+FPIIDALTAQLADRLGADPYGGPNLLGSDDIAQLGKEIATSAAVHAAIDSLWPSLTPQRL
+ISDFLADPTHLPAHEADLIRRAPSARPDWTPADVPLLDEAAELLGEDDSARRAAEERDRQ
+RRIAYAQGVLDLSEGSQSYEFEDEENEFLAAHDIIDAERMAERHEEADHRSTAERAAADR
+TWAFGHVIVDEAQELSAMAWRLLMRRCPTRSMTLVGDPAQTADEAGCGSWERILSPYVGE
+RWELVRLGVNYRTPAEIMEVAAAVLRTRDPGFEPPRSVRATGVRPWAHATGDLAAATREA
+VARELPAEGRLAVIAPRARHAALAAVLPEVEEGAEPDLTGKVVLLDPRQAKGLEFDTVIV
+VEPAELRPSDLYVALTRATQALGMVHTAGLLPAGLADTPQGLLRR</pre></article><article class="fasta-block"><h3>Streptomyces sp. PCS3-D2 JDUZ01<span class="dim"> · 21 genes</span></h3><button class="copy" type="button" data-copy="fasta-2">Copy FASTA</button><pre class="fasta" id="fasta-2">&gt;fig|6666666.279359.peg.3234 putative cytochrome P450 hydroxylase
+MEIDLLDPGPFGRNDFWPTFTWLRANAPVHWHPEPGSDDGGFWALSRHRDIMKVYADSDT
+FLSGRGMRLGSDPAAVAAVAQRMLIVSDVPHHTRLKRALGQAFGPQQMPRLEALVEQVVA
+DLVTEAAECDELDFIDLAKQLPNRVVCAILGIPRADWSWIGALTTDAFDSPDEAVRSSAH
+SEIFLYFIELLAERRVRPGDDLVSQIAHDTLVDEGDGSERPLSDHEIVFNLNGVLSGANE
+TTRYSAAGAVHMFAEHPDQWRLLRGLGPDGIAPAVEEILRWTTPGVHALRTAARDTEING
+IPIAEGARVTLWNVSANRDEDVFADPHSFRVDRRPNRHVAFGHGRHLCLGARLARFELGA
+LLTEMLAVLDGFELTGPATFNSSNFTWGINSLPVRLLRSRAFAK
+&gt;fig|6666666.279359.peg.3235 iron aquisition yersiniabactin synthesis enzyme (Irp2)
+MTTALVDFNRSDAAFPTTGYPELLAGQAARTPTATALAQGGRTWTYAELEGATNRLAHAL
+IARGAAPGARIGLCYPRSAEYVLGSLAILKTGAAIVALDPVNPDDRLAAMIGDADPLLVL
+APAELARRIPQDVPRDEVATAGQGMPDTAPPSVTGPDTVSHLIYTSGSTGTPKAVLERHG
+ALTNLVHWTTRAYGVRPGDRASWMSTPGFAVQIMEWLAYLPAGAAIHIPEAGQAQTPEQI
+RDWLAGEGITHTMLVAALAEPVWGLRWPADTALRILVTTAERVHSWPPVDTPFRVVMTYG
+TTETTNVLSCFDLGAGTDFTSQATPEEVRATRQVPVGVPIANLRVHLLDDDGRPVPEGEV
+GRLHVSGAGVAAGYHGRPELTAATFHPNFVEGDPHPVLYDTGDLARRREDGAVELLGRSD
+SQVKIRGFRVELGEVETHIARLDGIAEAVVVAQERDPGGKRLVAYASPAGGAEPDPAGVR
+ADLARTLPYYMVPAVVVVLPALPRLPNGKVDRRSLPEPPEGRDGVGAGYEAPRNEVEDGL
+SRLWADAFRTDGIGVHDNFFELGGHSLLAFQLIDEIRRRYGVELSLSDLSTCPTVAELAT
+LVTTERAGGRGSFGGLPAIVPDPAARFEPFPLTESQQALWIGRGGLVELGNVGCHGYFEW
+ESEKLDVPRFEGAWRRLVERHDALRTRVLPDGTQQVFEEIPAYEIPVTDFGGLDEETRTA
+ELAALRERLSHQVLDADAWPLFDVRISLLGGGRARIHLSLDFLVADAWSYFQVLVPDLVT
+YYVEPDAELAPLELTFRDYVLAVGNSLRDSEIYRRSEWYWRDRLATLPPAPALPERPADA
+PELPVRFERRSHIVSPELWTRIQERAHAREVTPSGVLAAAYAEVLGRACGQARFTINFPL
+FNRLPLHPQVNALLADTTTTLLLAVEQQDSTFAGRAQAVQRRLWADLEHRYFSGVQVLRE
+LTKLRGSLAPAMPVVMTSLAGHPPQYEETELGAPVYGISQTPQVSLDFQVFEKPEGLTFN
+WDFLPAVYPDGLIDAMFEEFTALLQALGEDEVWERYSPPPGEEGTDSGKAEERDTGDAWE
+RYWAGIQRTGRGGDVIWDADSGEEFRWLLDQAKRHFRGDLPLIDLGCGNGRYSRELAPHY
+PSVIGVDVSSSAIDHAKREAEGVANVDYLAIDMTDAEQAAVLGEGPYNIFVRGVFHVLDT
+EARARLAAVADRLLGDEGTLIVHEPDYSSNSFGYLGFVGGKRGRAEDLVGPLEAAGVRHS
+HRFTRPELAEAFGADGWEIVEDEAIELHAIDPRSDSDALRLPGYYAVLRRRR
+&gt;fig|6666666.279359.peg.3236 4&#x27;-phosphopantetheinyl transferase (EC 2.7.8.-)
+MAGLALAGPTGAVLAAAGDVRELLTRTELDRAGALRSAADREDFLAAHALVRLCAGRLLG
+RPAQSLTVVQRCGSCDRPHGRPRLAEVPGTAVSLAHTRGWVAAAAAGGPVGVDVEAVEEA
+EMDWRTAEAVCTGKELAALRSDTHPRRAFLRQWVRKESLVKVGAGTLDEPARLDVPVYGQ
+EPPRWHGWRLLDWGGAEAVGCVAAREEMRLRLLG
+&gt;fig|6666666.279359.peg.3237 hypothetical protein
+MERRTTERLLRARAQAIGEEVREESVAGVLGRVLAIQAQDLPAAELGLRVRARGLTREAV
+RRATDIERTAVRGWFMRGTLQLVPAADARWLQALFGPVYLALAARRLRELGLDEALCTRA
+ERLIADAIAAEGPLTRARLTDRLTTLGVEPKGQAAFHLIRRAALAGLICHGPQQGGDATF
+VLLDDWLPATGSLPYTGEAAVRELARRYRAAHGPSDALDFVHWSGLKTTAGRNAWAAVPD
+TAVESPPVPGEPDVRLLPAYDNYLVGYRSRDLSVPAEHERRVWPGGGQIRATVVVDGLAV
+GTWSGGRRGAPVTVEPFPGSEPPSPAVAAGIARESADIARFSS
+&gt;fig|6666666.279359.peg.3238 major facilitator superfamily MFS_1
+MALGRHSDFNRLWFGQTVSNFGDKISLLALPTLAVVVLDGGALEVGVLGALRFLPFLLLA
+PIAGLVADRVSRRTVMIVADLGRFLALGTIPLAFALDSVTMTHIFIVAGITGCLTTFFEV
+SYQSWLPQLIGTENLIEGNTKLQISRSVAEAVGAGAGGALIQLLGAARAITADAFTFLVS
+LVALLVIRHRDVRERTEERKASAKAEMKEGMKTLFGNPVLRGLFTANVVVNLGAAMGDAI
+LIVYAYKELHLSPGQVGAAFAVMSVFVIVGAVLSEVVSKKLSVGRLLVITAVVLGAGYIL
+VPTGGAVGGFVGLIVVQAVIGFVSPMFDIHVLSLVQGVTPNEQMGRVSGTALSAVYGALS
+LGYFAGGALGEAVGLTGGLAVAGAVTIIGGLTLLSGPVAKIKEMPGGDDTAEEGSPASDE
+TRITA
+&gt;fig|6666666.279359.peg.3239 Probable non ribosomal peptide synthetase protein
+MSESLAERIAALPKSRRALFQALTGRNGGRAAVREDPEPAPRDPADPPVLSFAQRRLWFI
+DQLQPGSPAYNVPVATRIRGPLDVPALHAALQDVVDRHEVLRTVYTYQEGASEALPRVVD
+GFRLPLPLTELPDEASVRPFYDADAGAPFDLAGAVPLRARLGRLGAEDHVLVLNLHHIVT
+DGWSMRILYTELERAYAARTGAAAEANTPLALQYADFATWQRRRVSGDRLEALTSFWQEE
+LGGAVPVDLPTDRPRPPVFGHAGASRYIDLPPQLIARLRAFGKSEGATLYMTMLAGFAAT
+LRRWTGQEDIVVGTSVSGRDHPAFSDLIGFFVNTLPLRIRTGGDPVFAELVRATRHTTLQ
+AYAHQELPFDLIVDTLGLPRDPSRPPLTSVMFLLDETPDTAPGLAGLATEPIDFSSHATK
+YDLMISVHDTGTAVRALVEYPTALFDASTVDRLLGHFLTTLEGAVDRPDAPLSTLPLLTD
+AERAAALDDWNATRAPFPQDACLHHLFEQHADRRPDAPAVVLGGVGGWSVTYRELEERAN
+RLAHRLVESGAGPGRTVALCLRRGPGLVTAILAVLKAGGAYVPLDPDYPAERLALLLKDA
+APPIVVSDAELIGRLPVPDGTARVLLDTDRAVLAELPATRPEAPVTARDLAYVIFTSGST
+GTPKGIALEHRGVVNNLLDLNRSYGIGPADSVLALSSPSFDMSVYETLGILAAGGTLVLP
+DPAAAKDPAHWADLVERHGVTVWNSAPALLGLLVDQLEHAGGPRLPKLRTAFLGGDWIPV
+TQPDRIRTFAPELSFAALGGATEASIHSVEFRVGRVDPQWTKLPYGRPMANQRTYILDAH
+DRLVPVGVPGELHLGGVGLARGYLNRPELTEEKFVHVELAPGRTERLYRTGDLARYGADG
+TIELLGRTDFRIKLNGLRIEPGEVESALRGRPGVREAVVAARRSAAGSDRLVGYVVPEDG
+AALDTAALRTAVSAVLPPHCVPAELVLLERLPLSPNGKVDRGALPDPRPAAPAAHLPAAA
+PAHGDGDPVALRIAAVWAEVLGVADVAPGDDFFALGGDSFAAVRAVRAVAAALPDGGAAA
+LRVVDLFSNPTPAGLAARSAELGDPGTRAHSLLHRLTPERPAGTTALTLVCFPHGGGDAI
+AYQPLAAQLPPHIELLAVSPPGHDPLRPGPMLPVAEFAELAAEEIARTVRGPYAVYGHCA
+GVVTALETTHVLERRGQRPIALDLAAALPEEDPEYALEMERTSGDDDLVAYLTTMDGFDG
+VLDDRDLSAVLRMVRHDMTEAARFFARTPGGYDRPLATPLTCIIGDADDATEGYEDGYRA
+WGRYAADVRLAVIPGGRHYFAKHLPDRLAALLADLHRNGGNHV
+&gt;fig|6666666.279359.peg.3240 Siderophore biosynthesis non-ribosomal peptide synthetase modules @ Bacillibactin synthetase component F (EC 2.7.7.-)
+MSDLAERLGRLPQGQRSRLLGRMRNQMTAGVGRRIELKRADHGPRSRSSFQQEQMWFVDK
+LGAGKARNNIALSIALGGPLDRAALHEALNAVVARHQVLHSKLVEIDGVPWQEPVPSFVL
+GVQSTDLSGSEDADRELAELTADCAAAPFDLAAAPPVRAHLVRLAEDRHVLLWVVHHIAW
+DPGSTRIFTEELTASYAAAAAGRRPEAPGLAVEYADFAAWQRAKLENDEHGRALAAKWRQ
+ILAGAVATEVMPDHPRGPETRGDGRGLKLNLDQKLLDRLTELADANSTTVFTTLLAAFNA
+LLRHWTRTEDVVVGTASASRPHPDLERVIGCFVQMITLRTEVTDALTFRELVTRTAASVM
+DSFTSSELPFEQVVEAVRPVRDPLRHPLFQIEFTSLGRWGTHRAQAADVEFAMDQLHDGA
+AKFDMSFLVGENDGLELSLEYNTSLYRHGTASALLTAFKQVLEQVAENPDLRVGDISLVE
+EPAASRHARELSRGGPVDEAAWTTTLDRAFRERATIHPDAVAVRHGTTRLDYAALDRWSE
+AIAHRLRDRGVGHGDPVAVCVARGPAAVAGVLGVLKAGAHYIPVDPAAPAERTRTVLADA
+KVRHALIDESAQLPVPLELVTTGSAAPVREVPSLALSSTPADLAYVLYTSGSSGTPKGVM
+IEHRSVTHFSRTIAKAYEIGAADRVLQFAPLTFDVSVFEIFTTLLAGGSLVIATDDERRD
+PALLQARMRADAVTVAELPPALLPLLDQAALPDLRLVSVGGEAFPGRLVAEWTAGERRFV
+NGYGPTEATVAVTLMDCTGSYDRNPPIGRPMPGHQAFVLDERLRPVPPGVPGELCVAGPG
+VARGYLGRPDLTAERFADNPYGDGPETARLYRTGDLVRWLPGGNLDFLGRTDRQLKVRGH
+RIEPGEVEAVLTGHPSVQQAVVVAQPAAGGERMLAAYVTVEQVGSYASEVADAEGLRAYT
+AVRLPGYMVPVVVVLDELPLTPHGKVDTAALPLPTEQSAQGGTPPRDAVEEQICRDILTP
+LLEWQNPDVEGDFFALGGSSLQATIVVSRVRALFGIDIALADFFGRPTVAGLAELVRAAK
+AEAAGEQDRLLAVFEQIENMSDEEAAALLGSLQQPEGP
+&gt;fig|6666666.279359.peg.3241 Non-ribosomal peptide synthetase
+MAGPAGLEGALAALPEGKRELARLMLAARRPVPAHPAPRPGAGPVPPTALQTRLWRRERT
+HPAVATGSHALRLAGPLDPQRLTGALTAVLRRHEALRTRLVRSTAGQPRLHVDEEPALRL
+TRADLSGFTPRAAAERTAQQLTESASTVLDLESGRTSAFRLLRTAPDEHVLILASHLAVF
+DGWSSGVFLADLAAGYRAGPEALTPPELQFPDYADWQHRWLAGPDGTAELERRRAVFAAD
+PPAPRAPGGFERGHLPVRLARGPVDAGLELGAAEGATPFMTLLAALAVVLARRDGRTSVV
+IGTPAAGRFAAPLEGAVGQYTTVVPIRLDLAGGPTFRELLLRTRTAVADALAHQRLPVDV
+LFGDGTPPPYNVLFALHNYPAVPLDLPGIEVGQLPGPPARHLELYSPDPAAALACVGLVE
+RDGEIGGTAEYNRHAATPEDVRGLLTGIEEVLDRAVTAPASPVGTSRH
+&gt;fig|6666666.279359.peg.3242 putative acyl-CoA dehydrogenase
+MLTTEFYRAPADCGLVRSGADVPRTPMRALREDIHDILVSAPVAEARRTRDPRPIHRALG
+ERGLLAPQWPEEYGGRGVSQVAAAVLVEELAMHDVPDLLHTLTVQIVGSTLLHVAGPQMK
+ARHLPGFAAGTSFGCVLFSEPQAGSDLNILSTRAVSDGRGGYKLYGTKVHSLFARFADYG
+LCLARGEDDAFSLFLVPLDQPGVTIRQIPGIGDDAFHEVALDGVSVTADDVVGGIGQGWA
+IVVKTLAFERTGLDYYVKALRWYRAAVDRLEAHTDRLEAGQHDQIGLAKLNARLLAAGTL
+VRRVLTRLDRGELNEDEAAAAKWYTTELAAEVAWWAAELDGDTSMTLDDPEVDGVAHPLD
+SAMREAPGMRISGGTAEMMLETLARLRLDSGAEVRP
+&gt;fig|6666666.279359.peg.3243 Butyryl-CoA dehydrogenase (EC 1.3.8.1)
+MTTQAVNGSGTDGAAGEAPERWREREDEDSLFRQLRLTVRQGLEVDGETPAGAWEALTQV
+GAWEFALPIEKEGLDLGQAVLAMVCEEAGNAMQPVPLADTLLALDVLSALGPLAPEGTED
+LLDRVRAGELQLAVPGRLPDPRGSVPPGIAWKPDGDGAGIVLTGTGGPFAAGVGPDALLV
+LASGPDGPCVALVGLPAQGVTVRPLRDHGGGAVAGAVFDEARIPASSVLLRGIAAEQALA
+RVGLRAAVHQASLLAGITAAALTAVVSRIRGRQQFGQALVKHQGPRLRVAGLLARLDAVR
+WAVGDAARDLDEGRLTPGEAAGLIALTAETALDVTRDAVHLHGASGLVRDGLVAGCYRRA
+AWEALRCGRPAHLWDTAAHTP
+&gt;fig|6666666.279359.peg.3244 GCN5-related N-acetyltransferase
+MLQPRKSAHTCWCMAWRLTTGDYGRMTAEERGEHLRTLTEKADPPPGVLGFLDGEVAGWC
+NVAPRRQLDRLTSSKTIKPVDELPVWSVTCFVVRKEFRGKGVASGLLEGAVEHARANGAP
+AVEGYPVDPEGGRVNPTLAYVGTIDMFERAGFRRIQRTEAKSDKRHRWIMRRDLV
+&gt;fig|6666666.279359.peg.3245 Low-specificity L-threonine aldolase (EC 4.1.2.48)
+MNTDSSGIVDLRSDTVTRPGPGMRAAMAGAEVGDDLFGEDPTVRALEERLAGLFGFPAAL
+FTPSGVMANQIALQLLVAPGEELVCDAEAHVLAHEEASPARYGGIQTRTVAAERGVVTAA
+LLAGTVRRGNAYTLGTRAVEVEQTHTRAGGTVHPLETLREVRELTSGAGVAVHMDGARIW
+NAMAATGTAAAQYGETADSLSVCLSKGLGAPVGSVLLLRSEHLPRARKLRHGLGGGMRQS
+GILAAAGLYALDHHVERIGEDHDHAGLLAAGLRDAGFPVRPPETNIVLVEVPGADEVVAR
+ASQEGVLVTAPDPDTVRLVTHLDAGDKACRRALEVLTAVMTDVVAGARRTAPAGRSQEQE
+AEESEVTA
+&gt;fig|6666666.279359.peg.3246 hypothetical protein
+MTFSGFPPSALRLYEDLAADNSKEAWRLRHRERYERDVRAPMDELAAELGTFFEEWAGPD
+AVRVLGPVRDTRMSHDKSPYKTYQGAYLDLLPCLGLWVHLDRDGLYASGRWYPYAGAEVA
+RYRTAVEEEDGGTELAAIAARLTEQGFALGGDRLRSRPRGVPADHPRLDLLRHRKIDAGR
+RYGPAAGLHTARAGELVRETWLLVRPLLDWMAARDLTPKPRERGVEEPS
+&gt;fig|6666666.279359.peg.3247 Serine hydroxymethyltransferase (EC 2.1.2.1)
+MSLTLPAPVSDPLDGDGHRGGAPRVPVPDLAAFSAHANTRLRESDSVLYDLLARESARQH
+ETLMMVAASSVADPSVLACEGSALGNLTAEGYPGNRYHAGCGIADDIERLAIERACAAFG
+AQDAIVQPHSGSSANLAVITALLSPGDSLLGLDLDCGGHLTHGSPASVTGRYYRAHGYRV
+TPEGLLDYDQIREMALKHRPKLIVCGASAYPRSIDFARFREIADEANAYLLADISHIAGL
+VAAGLHQSPVDHAHVTTTSTYKQLYGPRGGLILLGREARRPGPERGTLAATLRRAVFPFT
+QGTPDLASVAAKARALAFVASPDFAEVAKRLADGAQAIAERLLDRGFRLVTGGTDTHMVL
+LDLRGSGVTGDVAEEALEACGIVVNRNRVPGDTTPVRVTGGLRLGTNTLAARGMDRTVAA
+ECADLVADVLTALAAPGGSLPDDLRDRVRTRVGELCAAHPLPGYLP
+&gt;fig|6666666.279359.peg.3248 Siderophore biosynthesis non-ribosomal peptide synthetase modules
+MTELLPARADSAASFPMTETQQALMIGRGEAVEMGGIGCYGYFEWERADLDPERFATAWR
+RVVARHDMLRAIGSTDGTQWVPSDPLPFEIPVVDLRHLSAVAAREHLAALREEMSHVVFP
+VGSWPLFDLRIFRLGGPENLGRVHLGIDLQVLDASSAFQVLFPELVDLYENPEAELPQPG
+IGFAEYARWRAEALPHTEAFRAARDYWVERVPTLPPAPSLPTGGSGGDTGEVRFDRREHR
+LSPADWQQFSARAHGAGLTPSVLLTAAFAEVVRAWAEESDFTINYPVFQRPAVHPDITGV
+LGDFTNAVMLAADGSGATFLDRAHALRDQLARDVEHGAFNGVRVLRELTRLHGVGAQAGM
+PVVVTSLLDYPVRRPVTDLGREVYSISQTPQVTLDVQLRELAGELRVIWDFVDGAFAPGF
+VDAAFGVYVDLLERLTDDPDSLHTTRFDLIPPAERELRRKVNDTAGQIPYTTLHELFARQ
+AELTPDAEAVVDATGRRLSYAELAAYAWRIGHTLREHGAAPGELVAVVMEKGWEQYAAVY
+GILASGAAYLPLDASVPPERLRRLLAEAKVDRILTQSSLESRISWPPTARRYRVDKDFET
+GTATRPDTAQTPADLAYTIFTSGSTGEPKGVMVDHIGVVNLIRDVAARFEVGARDRLLAI
+SGLHFDASIYDVFGVLTQGGTVVVPPPFDHAEPDVWADLVQTERVTLWNSVPVLMELLVG
+EAEVRERRGGGRPLESLRLSVLSGDWIPLTLPDRLRAQSPRIQVVGSGGPTETICWSLFQ
+PIGEVDPSWTSIPYGKPITNQRYYIVDGAAYERPLGVVGEMAVASDVGLALGYWNDADRT
+ASRFVRLPETGERAYLTGDLGRYLPDGSIEILGRDDFQVKIQGHRIELGEIEAVLRQDEE
+VEAAVVVAPASAHGVRRLHAFVVAGADGDAAAADRVLERLAAQLPGSMVPATLTVLDQLP
+LTRNGKVDRLRLASSAGSRQSADDEAAREGGDGTGSALELVLCAAVADILGLDGVAPGDN
+FFTLGGDSLSGTRLAGLLGQLLGVPVPVKTVFQNPVVSELAEKIAADGQHGAEAVRAAEA
+FGALEADGTDTADAAR
+&gt;fig|6666666.279359.peg.3249 regulatory protein
+MLGPVEVRRDGHRVAFSGAKLHTVLAALLLAREEVVSDDRLCRLLWGWAPPATVSAQLYT
+YISRLRKILGDDVTIDRRPPGYAMSIGNATVDLDEFEKLALAGREALVKEDYERAGELLR
+DALARWNGQPFANATEYLADAEAPRLTEARAVTLEHRIAADLALGRHEQITGELTGLVAE
+FPLRERIRCQLMTALCRSGRQADAIHLYHHGRAVLADELGINPGEELQATYRALLDGTLD
+RRPVAAPAVRAATRPRPSGPSAATPAMLPPDTVDFTGRGPELELVCRALAPDRQSSGRPR
+RVLVTGMAGLGKTALAVHAAHRCQRHFPDGQLYADLRAADGTPRHPARVLRLLLRALGPM
+DDVPAADDQDQLVRLYRERTRGRRLLIVLDNASGAAQLGPLLPNTPEPAVLVTGRTALPT
+VAGAHTVALAPLQPRDSLELLAAAAGPARVAAAPCAASAIVEHCAGLPLALRIVGTRIAA
+RPHCTPDRLARRLADPVTRLRELHSGDLDVHTSLLPSWRALEPEVRAVFPALAALGALPF
+PAAEAATALDLPEAEAERLLEALADAALLEVSGADEWGQPCYLFHPLVRLFALSLAQGRA
+PVSGGPAGLAEHNRRLTRRP
+&gt;fig|6666666.279359.peg.3250 hypothetical protein
+MRSTRTAKTTAACLVVLAGMFVGTGAVSAVTADGGTSVVADDMPWGIVKPVHPSHPGSAG
+THGDMPWG
+&gt;fig|6666666.279359.peg.3251 FIG01124703: hypothetical protein
+MNRFVFRLLGPLLVQAEDGPLRINGRRQATVLAMLVLYADRVVSVDTLVDAVWPDSPPAT
+ARNQIAICVATLRKTFKQAGVTDLLITSPPGYLLAKGEHRIDVQEFLERADQGRDAARHG
+RTEEACTLFEEALSIWRGSALDETPGSRLEAEATRLEQVRLTLIEERAGLMLQLGRHRVL
+IGELTELVARHPLREQCREHLMLALYRSGQRAEALDVFLHGRRLLTEQLGIEPGPGLRQL
+HDLILRDSPELTRPPAVVTPAPAAVHTIPAQLPAGVMAFTGRQREMASLDRLLKEPYNPH
+TPALATIVGVGGVGKTALAVHWASQVADQFPDGQLFADLRGYDEEQAPVSPAAVLDRFLR
+ALGIAAPQVPADPDERASLLRSLLSTRKTLIVLDNVRSFQQLRPLLPGGGRSVVLATSRE
+NLGDLTGDYTALSIRLRMLEPAEATALLIKLAGADRFGSDPVAVEQLGALCDCLPLALRI
+AGARLAAKPNLSVRSLVERLRDHRSRLDVLSPGEGGVRAGFRLTYRDLPPEAARMYRRLG
+LLRTADFAAWAGAAVLDTSVWHAEELIDHLVDAQLLEVAEAAPGRPARYRFQDLLRLFAR
+ERAESDEPEEETDAALERAFGAWLWLAEEAHRRIDGRRFPVGRPAAPAPGFLGELAEELL
+GSPMEWFESERTAVTDVVAQAAETGRAGYAWMLTESAVPHFETKNYLEDWQRSAEQALAS
+ARRAGDEQGEATMLRLLGSLAIYQRRYEQAEGWNMAALRLLRSTGDLDGAALAQRNLAMC
+ARFQGDWERALEYCEAALSGFHASGDIGNEAHLLGFQAQIELDRGNVSAALPLAEQAVAL
+SRRTGSVRAEAQSVYRLAEVRLRAGDLGEAGKAFGAVLRLTRGEGDRVGEAHALRGLGQT
+QWSQGLLQAAGDTLQQALEITDELADRFLYARVETDLGCVDALGGRCAEAAERFRRACAG
+FGEVGAQPWRAQAGRLLTAVREAAGEPGRGESGGLPHRSFTPEELTALLAHPAD
+&gt;fig|6666666.279359.peg.3252 Transcriptional regulator, MarR family
+MAVFRLNGRFTAAVDRLALSVGLSAARWQILSTVTDESLSVSEVARRVGTTRQSVQRIAD
+LLVSQGLAAYLDNPAHRRAKLLAATERGAAAKREIDSCLAELARHLCESLGGEEEVHRTA
+EMLRGLSGALSSVGGGDSP
+&gt;fig|6666666.279359.peg.3253 FIG00761799: membrane protein
+MKRMFVAPDPGRLRLRTSARAVIGVGAAAALAELCGLSLTASITGGLAALLALFTVTDAS
+VRRQAATTALLPAAGFPVLALATALHGVTPLRDAAFVLVVFCGVYARRWGPRGHALGIFA
+FMNFFITQFLHALPAQLPELYAAVGLALGAAAAVRFLLWPIERRTPPPAAPAPLPGRGLA
+RHTTRQAFQATAACAVALSVGQVLSEERWYWAVGTAWWIFVNTASRGETLVRGFRRVLGT
+VVGVAAGVLIAIPLDGAPVPTALLVGACVFGIFYTAAVSYSWMILAVTLMAGLLYGLLGV
+LDPGLLVLRLEETAVGALCAALAVVLVLPVTTHATNDAWIQRALLCVHAATAEATARLAG
+SPAADPAPHAAELETLLARVRMALAPLVHPLSPFRARKARAGQVITLLDDCAREVRGLVA
+VAADPDAGHDARLAAACWRVEAAVQALTVGERELEGPASADATAPPAATTEPALAHLQGL
+ERALAELATPLGSDPKAPFVISA
+&gt;fig|6666666.279359.peg.3254 Superfamily I DNA and RNA helicases
+MSTEEFRKEQQFVTDLYRRLDDLRDQAEQAVESALRDVGSGFQARLERDVLVAEQSGLLS
+ALNAGENGLCFGRLEFSDGRDHHIGRIGIRADDTERTPLVLDWRAEAARPFYLATGHTPM
+GLRRRRHISSRGRVVTALHDEILDLADAERTGHEGSDADAVLLAALDAARTGRMHDIVRT
+IQADQDRVIRSPYRGVLVVEGGPGTGKTAVALHRAAYLLYAHRELLARRGVLIVGPGPAF
+LGYIGGVLPALGETGVLLSTPGELFPGVHATGTDRPGAAAVKGRAAMAQVLARVVADRQC
+LPEHVPADSGEEYDTVPEPALEIDHDDYGTLLLDRTMAHGARDAARATGLPHNRARPVFA
+FRIIDALTAQLADRLGADPYGGPNLLGPDDVAQLGKEIATSPAVHAAIDTLWPPLTPQQL
+IVDFLAEPTHLPDDEARLVRRGPSARPDWTPADVPLLDEAAELLGEDDSALRAAEERQRV
+RRIAYAQGVLDVSAGSRSYEFEDEESEYLAAHDIIDAERMAERHEEADHRSTAERAAADR
+TWAFGHVIVDEAQELSEMAWRLLMRRCPTRSMTLVGDPAQTGDEAGCGSWERILSPYVGE
+RWELVRLGVNYRTPAEIMEVAAAVLRERDPGFEPPRSVRATGVRPWVREADDLAGAVAQA
+VERERSAGRRLAVIAPRDLHGALAGGLPEVRQEEGPDLTREVVLLDPRQAKGLEFDTVIV
+VEPADLGPSDLYVALTRATQALGVVHSPGRTPAGRAPAWGGLLRR</pre></article><article class="fasta-block"><h3>Streptomyces sp. NRRL F-2664 JOFX01<span class="dim"> · 21 genes</span></h3><button class="copy" type="button" data-copy="fasta-3">Copy FASTA</button><pre class="fasta" id="fasta-3">&gt;fig|6666666.279361.peg.47 Peptide synthetase
+MTTALVDFNRSDAAFPATGYPQLLAEQAARTPTATALAQGDRSWTYAELEAATNRLAHAL
+TARGAAPGTRIGLCYPRSAEYVLGSLAILKTGAAVVALDPVNPDDRLAAMIADAGPLLVL
+TPAELGRRIPQDVPTAEVATAGRGMPDTAPDAVTGPDTISHLIYTSGSTGTPKAVLERHG
+ALTNLVHWTTRAYGVRPGDRASWMSTPGFAVQIMEWLAYLPAGAAIHIPEAGQAQTPEQI
+RDWLVGEGITHTMLVAALAEPAWALDWPADTALRILVTTAERVHSWPPVDTPFRVVMTYG
+TTETTNVLSCLDLGAGVDFTSQATSEEVRATRQVPVGVPIANLRVHLLDDDGRPVAEGEV
+GRLHVSGAGVAAGYHGRPELTAAKFHPNVLPDDPHPVLYDTGDLARRREDGAVELLGRSD
+SQVKIRGFRVELGEVETHIARLDGIAEAVVVTQERGPGDKRLIAYVSPAGAAEPDSATVR
+AEVARTLPYYMVPATVVVLPSLPRLPNGKVDRRSLPEPPEGRDGVGAGYEAPRNEVEDGL
+SRLWAEAFRTDGVGIHDNFFELGGHSLLAFQLIDEIRRRYGVELSLSDLSTCPTVAELAT
+LVTTERAGGRGSFGGLPAIVPDPAARFEPFPLTESQQALWIGRGGLVELGNVGCHGYFEW
+ESQKLDVPRFERAWRRLVERHDALRTRVLPDGTQQVFEEVPAYDIPVTDFGGLDEESRTA
+ELAALREKLSHQVLDADAWPLFDVRISLLGGGRARIHLSLDFLVADAWSYFQVLVPDLVT
+YYVEPDAELAPLELTFRDYVLAVGNSLRDSEIYRRSEWYWRDRLATPVSYTHLRAHETSL
+HLVCRRSSAGPAARPASPSTSRSSTGSRCTRRSTRCSRTPPPPCCSPSNSRTPPSPDGPR
+RCSAACGPTWSTATSAGCRCCANSPSCAAPSPRPCPWS
+&gt;fig|6666666.279361.peg.48 iron aquisition yersiniabactin synthesis enzyme (Irp2)
+MVMTSLAGHPPQYEETELGAPVYGISQTPQVSLDFQVFEKPEGLTFNWDFLPAVYPDGLI
+DAMFDEFTGLLEALGEDEVWEQYSPPPGEEGADAAKAEERDTGDAWERYWAGISRTGRGG
+DVIWDADSGEEFQWLLGQAQRHFRADLPLIDLGCGNGRYSRELAPHYPSVIGVDVSASAI
+DHAKREAEGVANVDYLAIDMTDAEQAAVLGEGPYNIFVRGVFHVLDTEARARLAAVADRL
+LGDEGTLIVHEPDYSSNSFGYLGFVGGKRGRAEDLVGPLEAAGVRHSHRFTRPELAEAFG
+ADGWEIVEDEAIELHAIDPQSDSDALRLPGYYAVLRRRR
+&gt;fig|6666666.279361.peg.49 4&#x27;-phosphopantetheinyl transferase (EC 2.7.8.-)
+MAGLALAGPTGAVLAAAGDVRELLTRTELDRAGALRSAGDREDFLAAHALVRLCAGRLLG
+RPAQGLTVVQSCGSCDRPHGRPRLVEAPGTGVSLAHARGWVAAAAADGPVGVDVEAVGDG
+PVDWRTASSVCTEKELAALRSDSDPRRAFLRQWVRKESLVKVGAGTLDEPARIDLPVYGQ
+EPPRWRGWRLLDWGGAQAVGCVAAREEMRLRLLG
+&gt;fig|6666666.279361.peg.50 hypothetical protein
+MERRTTERLLRARAQAIGGEVREDSVAAVLGRVLAVQAQDLPAAELGLRVRARGLTLEAV
+RRATDTERTAVRGWFMRGTLQLVPAADARWLLALFGPLHLALAARRLRELGLDEDLCTRS
+ERLIADAIAAEGPLTRAQLTDRLTTLGVEPKGQSAFHLIRRAALAGRICHGPQRGGEATF
+VLLDDWLPATGPLPYTGEAAVRELARRYRAAHGPSDALDFVHWSGLRTTTGRSAWAAVRD
+TGPEAPPAPAEPDVRLLPAYDNYLVGYRDRALSVPAEHERRVWPGGGQIRATVIVDGMAV
+GTWSGGRRGTPVTVEPFAGTAPWSPAVAAGIARESADIARFSS
+&gt;fig|6666666.279361.peg.51 major facilitator superfamily MFS_1
+MALGRHSDFNRLWFGQTVSNFGDKISLLALPTLAVVVLDGGALEVGVLGALRFLPFLLLA
+PIAGLVADRVSRRTVMIVADLGRFLALATIPLAFALDSVTMTHLFIVAGITGCLTTFFEV
+SYQSWLPQLIGTENLIEGNTKLQISRSVAEAVGAGAGGALIQLLGAARAITADAFTFLIS
+LIALLVIRHRDVRERTEERKASAKAEMKEGMRTLFGNPVLRGLFTANVVVNLGAAMGDAI
+LIVYAYKVLDLSPGQVGVAFAVMSVFVIVGAVLSEVVSKSLSVGRLLVITAVVLGAGYIL
+VPTGGAVGGFVGLIVVQAVIGFVSPMFDIHVLSLVQGVTPNEQMGRVSGTALSAVYGALS
+LGYFAGGALGEAIGLTGGLAVAGAVTIIGGLTLLGGPVAKIKEMPGGDDTAEEGSPTADE
+ARITA
+&gt;fig|6666666.279361.peg.52 Probable non ribosomal peptide synthetase protein
+MSESLAERIAALPKSRRALFQALTGRTGGRAAVREDPEPAPRDPADPPVLSFAQRRLWFI
+DQLQPGSPAYNVPVATRIRGPLDVPALHAALQDIVDRHEVLRTVYTYQEGATEALPRVVD
+GFRLPLPLTELPGEEAVRPFYDADAGAPFDLAGAVPLRARLGRLGADDHVLVLNLHHIVT
+DGWSMRILYTELERAYAARTGVPAEANAPLALQYADFATWQRRRVSGDRLEGLTSFWREE
+LGGATPVDLPTDRPRPPVFGHEGASRYIDLPPHLIARLREFGKSEGATLYMTMLAGFAAT
+LRRWTGQEDIVVGTSVSGRDHPAFGDLIGFFVNTLPLRIRTGGDPGFAELVRATRHTTLQ
+AYAHQELPFDLIVDTLGLPRDPSRPPLTSVMFLLDETPDTAPGLAGLATEPIDFSSHATK
+YDLMISVHDTGTAVRALVEYPTALFDASTVDRLLGHFLTTLEGAVDRPDAPLSALPLLTD
+AERRAALDDWNATRAPFPQDACLHHLFEQHADRRPDAPAVLLGSLGGWSVTYRELEERAN
+RLAHRLVAAGAGPGRTVALCLRRGPGLVTAILAVLKAGAAYVPLDPDYPAERLALLLKDA
+APPIVVSDAELIGRLPVPDGTARVLLDTDRAALAELPATRPDVPVTARDLAYVIFTSGST
+GTPKGIALEHRGVVNNLLDLNRSYGIGPADSVLALSSPSFDMSVYETLGILAAGGTLVLP
+DPAAAKDPAHWADLVERHGVTVWNSAPALLGLLVDQLEHAGGPALPRLRTAFLGGDWIPV
+TQPDRIRAFAPELSFAALGGATEASIHSVEYRVGRVDPRWTKLPYGRPMANQRAYVLDPH
+DRLVPVGVPGELHLGGVGLARGYLNRPELTEEKFVHVELEPGRTERLYRTGDLARYGADG
+TIELLGRTDFRIKLNGLRIEPGEVESALRERPGVREAVVAARRTAAGSDRLVGYVVPEDG
+ADPDPAALRTALGAVLPPHCVPAELVLLESLPLSPNGKVDRGALPDPRPTAPAADRPAAA
+PLDGDPVVLRIAGVWAEVLGVADVAPHDDFFALGGDSFAAVRAVRAVAAALPDGGAAALR
+VVDLFSNPTPAGLAARTAELGGAGAQAHTLLHRLTPEREPGTTALTLVCFPHGGGDAIAY
+QPLAAQLPPHIELLAVSPPGHDPLRPGPMLPVPEFAELAAAEIARTVRGPYAVYGHCAGV
+VTALETTHVLERLGQRPVALDLAAALPEEDPEYALEMERVSGDDDLVAYLTTMDGFDGVL
+DDRDLTAVLRMVRHDMTEAARFFARTPAGYDRPLATPLTCIIGDADDATDGYEEGYRAWG
+RYAADVRLAVIPGGRHYFAKHLPDRLAALLADLHRNGGNHV
+&gt;fig|6666666.279361.peg.53 non-ribosomal peptide synthetase
+MSDLAERLGRLPQGQRSRLLGRMRNQMTAGVGRRVELKRADHGPRSRSSFQQEQMWFVDK
+LGAGKARNNIALSITLGGPLDRAALHEALNAVVARHQVLHSKLVEIDGVPWQEPVPSFVL
+GVQSTDLTGSDDADRELAELTAATASAPFDLAAAPPVRAHLVRLAADRHVLLWVVHHIAW
+DPGSTRIFTEELTASYAAAAAGRRPEAPALAVEYADFAAWQRAKLENDEHGRALAAKWRQ
+ILAGAVATEVMPDHPRGPETKGDGRGLKLTLDQKLLDRLTELADAGNTTVFTTLLAAFNA
+LLRHWTRTEDVVVGTASASRPHPDLEQVIGCFVQMITLRTEVTDGLTFRELVTRTAASVM
+DSFTSSELPFEQVVEAVRPVRDPLRHPLFQIEFTSLGRWGTHRAQAADVEFTMDQLHDGA
+AKFDMSFLVGENDGLELSLEYNTSLYRHGTASALLAAFRQVLEQVADNPDLKVGDISLVE
+EPAASRHARELSRGGPVDEAAWTTTLDRAFRERATIHPDAVAVRHGATRLDYAALDRWSE
+AIAHRLRDRGVGHGDPVAVCVARGPAAVAGVLGVLKAGAHYIPVDPAAPAERTRTVLADA
+KVRHALVDGSAELPVPLELVNTGTAAPVREVPSLALSSTPADLAYVLYTSGSSGTPKGVM
+IEHRSVTHFSRTIAKAYEIKAEDRVLQFAPLTFDVSVFEIFTTLLAGGSLVIATDDERRD
+PALLQARMREDAVTVAELPPALLPLLDQAALPDLRLVSVGGEAFPGRLVAEWTAGERRFV
+NGYGPTEATVAVTLMDCTGSYDRNPPIGRPMPGHQAFVLDERLRPVPPGVPGELCVAGPG
+VARGYLGRPDLTAERFADNPFADGPETARLYRTGDLVRWLPGGNLDFLGRTDRQLKVRGH
+RIEPGEVEAVLTGHPSVQQAVVVAQPAAGGERMLAAYVTVEQVGSYASEVADAEGLRAYT
+AVRLPGYMVPVVVVLDELPLTPHGKVDTAALPLPTEQSAQGGTPPRDAVEEQICRDILTP
+LLEWQNPDVEGDFFALGGSSLQATIVVSRVRALFGIDIALADFFGRPTVAGLAELVRAAK
+AEAAGEQDRLLAVFEQIENMSDEEAAALLGSLQQPEGP
+&gt;fig|6666666.279361.peg.54 Non-ribosomal peptide synthetase
+MAGPAGLEGALAALPEAKRELARLMLAARRPIPGHPAPRSGAGPVPPTALQARLWRRERT
+HPAVATGSHALRLTGTLDPRRLEEALTGVLHRHEALRTRLVRSTADQPRLHVDGEPVLRL
+TRADLSGFTPHAAAERVALQTTESASTVLDLETGRTSAFRLLRTAPDEHVLILASHLAVF
+DGWSSGVFLADLAAGYRDGPEGLAPPELQFPDYADWQHRWLAGPDGTAELARRRAVFAAD
+PPAPRAPGGFERGHVPVRLARGPVDAGLELGAAEGATPFMTLLAALAVVLARRDGRTSVV
+IGTPAAGRFAAPLEGAVGQYTTVVPIRLDLADGPSFRELLHRTRTAVADALAHQRLPVDV
+LFGDGTPPPYNVLFALHNYPAVPLDLPGIEVGQLPGPPARHLELYSPDPAAALACVGLVE
+RDGEIGGTAEYNRHAAAPEDVRGLLTGIEEVLDRAVAAPASPLTTTRH
+&gt;fig|6666666.279361.peg.55 putative acyl-CoA dehydrogenase
+MLTTEFYRAPADCGLVRSGADVPRTPMRALREDIHDILVSAPVAEARRTRDPRPIHRALG
+ERGLLAPQWPEEYGGRGVSQVAAAVLVEELAMHDVPDLLHTLTVQIVGSTLLNVASPQMK
+ARHLPGFAAGTSFGCVLFSEPQAGSDLNILSTRAVSDGNGGYKLYGTKVHSLFARFADYG
+LCLARGEDDAFSLFLVPLAQPGVTIRQIPGIGDDAFHEVALDGVAVTADDVVGGIGQGWA
+IVVKTLAFERTGLDYYVKALRWYRAAVERLEAHTDRLEAGQHDQIGLAKLNARLLAAGTL
+VRRVLTRLDRGELNEDEAAAAKWYTTELAAEVAWWAAELDGDTSMTLDDPEVDGVAHPLD
+SAMREAPGMRISGGTAEMMLETLARLRLDSGAEVRP
+&gt;fig|6666666.279361.peg.56 Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)
+MTTQAVNGSGTGGAAGAAPERWREREDEDSLFRQLRLTVRQGLEVDGDTPAGAWEALTQV
+GAWEFALPIDQEGLDLGQAVLAMVCEEAGNAMQPVPLADTLLALDVLSALGPLAPEGTDD
+LLDRVRAGELQLAVPGRLPDPRGTVAPGIAWKPDGDGAGVVLTGTGGPFAAGVGPDALLV
+LASGPDGPCIVLVDLPAQGVTVRPLRDHGGGAVAGAVFDEARIPAGSVLLRGLAAEQALA
+RVGLRAAVHQASLLAGITAAALTAVVSRIRGRQQFGQALVKHQGPRLRVAGLLARLDAVR
+WAVGDAARDLDEGRLTPGEAAGLIALTAETTLDVTRDAVHLHGASGLVRDGLVAGCYRRA
+AWEALRCGRPTQLWDTAAHTP
+&gt;fig|6666666.279361.peg.57 GCN5-related N-acetyltransferase
+MSLEVRPATADLWDDVKKVLQPKKSAHTCWCMAWRLTTGDYGRMSAEERGEHLRTLAEKA
+DPPPGVLGFLDGEVAGWCNVAPRRQLDRLTSSKTITPVDDVPVWSVTCFVVRKEFRGKGV
+ASGLLEGAVEHARANGAPAVEGYPVDPEGGRVNPTLAYVGTMDMFERAGFRRILRTEAKS
+DKRHRWIVRRDLV
+&gt;fig|6666666.279361.peg.58 Low-specificity L-threonine aldolase (EC 4.1.2.48)
+MSTAGCTVADLRSDTVTRPGPAMRAAMADAEVGDDLFGEDPTVRALEERLAALFGFPAAL
+FTPSGVMANQIALQLLVGPGEELVCDAEAHVLAHEEASPARYGGIQTRTVTAERGVITPA
+LLARVLRRGNPYTLGTRAVEVEQTHTRAGGTVHPLETLRAVRALAAGAGVAVHMDGARIW
+NAMAATGTAAERYGETADSLSVCLSKGLGAPVGSVLLLRAEHLPRARKLRHGLGGGMRQS
+GILAAAGLYALDHHVERIAEDHEHAALLAAGLREAGFPVRPPETNIVLVGVPGADEVVAR
+AAREGVLVTAPDPDTVRLVTHMDAGREACRRALEVLTAVMTDVVAGAREGVPAGRKQEAE
+ESEVAA
+&gt;fig|6666666.279361.peg.59 hypothetical protein
+MTFSGFPPSALRLYEDLAADNSKEAWRLRHRERYERDVRAPMDELAAELGTFFAEWAGPA
+GVQVLGPVRDTRMSHDKSPYKTYQGAYLDLLPCLGLWVHLDRDGLYASGRWYPYAGAEVA
+RYRAAVEEEDGGTELAALTGRLAEQGFVIGGDRLRSRPRGVPADHPRLDLLRHRKIDAGR
+RYGPAAGLHTARAGELVRETWLLVRPLLDWMAARGLTPRPRERGVDDPS
+&gt;fig|6666666.279361.peg.60 Serine hydroxymethyltransferase (EC 2.1.2.1)
+MSLTLPAPVTGPPDGNGRPGGAPRVPAPDLVDFAAHANTRLRDRDSVLYDLLARESARQR
+DTLMMVAASSVADPSVLACEGSALGNLTAEGYPGNRYHAGCGVADDIERLAIERACAAFG
+AQDAIVQPHSGSSANLAVITALLSPGDSLLGLDLDCGGHLTHGSPASVTGRYYRAHGYRV
+TPEGLLDYDQIRELALEHRPKLIVCGASAYPRSIDFARFREIADEANAYLLADISHIAGL
+VAAGLHQSPVDHAHVTTTSTYKQLYGPRGGLILLGREARRAGPERGTLAATLRRAVFPFT
+QGTPDLASVAAKARALDFVASPDFAEVAKRLADGAQAIAERLLDRGFRLVTGGTDTHMVL
+LDLRGTGVTGDVAEEALESCGIVVNRNRVPGDTTPVRVTGGLRLGTNTLAARGMDRTVAA
+ECADLVADVLTALAAPGGVLPDVLRDRVRARVSELCAAHPLPGYLP
+&gt;fig|6666666.279361.peg.61 Siderophore biosynthesis non-ribosomal peptide synthetase modules
+MTELLPARADSAASFPMTETQQALMIGRGEAVEMGGIGCYGYFEWERADLDPERFATAWR
+TVVARHDMLRAIGRTDGTQWVPADPLPFEIPVVDLRHLSADAAREHLAAVREEMSHVVFP
+VGSWPLFDLRIFRLGGPEDLGRVHLGIDLQVLDASSAFQVLFPELVDLYENPDAELPEPG
+INFAEYARWRADALPHTEAFRAARDYWVQRVPTLPPAPSLPTGGAGGDTGEVRFDRREHR
+LSPADWQRFTERAHGAGLTPSLLLTAAFAEVVRAWAEESDFTINYPVFQRPAVHPDITGV
+LGDFTNAVMLAADGSGATFLDRAHALRDQLARDVEHGSFNGVRVLRELTRLHGVGAQAGM
+PVVVTSLLDYPVRRPVTDLGREVYSISQTPQVTLDVQLRELAGELRVIWDFVDGAFAPGF
+VDAAFGVYVDLLTRLTDDPDSLHTPRFDLVPPAERELRRQVNDTAGQIPYTTLHELFARQ
+AELTPDAEAVVDSRRRLSYAELAAYAWRIGHTLREHGAAPGELVAVVMEKGWEQYAAVYG
+ILASGAAYLPLDASVPPERLRRLLAEAKVDRILTQSSLESRVSWPPTARRYRVDKDFETG
+TATRPDTAQTPADLAYTIFTSGSTGEPKGVMVDHIGVVNLIRDVADRFGVDERDRLLAIS
+GLHFDASIYDVFGVLTQGGTVVVPPPFEHAEPDVWADLVQTERVTLWNSVPVLMELLVGE
+AEVRDRRGAGRPLESLRLSVLSGDWIPLTLPDRLRAQSPRIQVVGSGGPTETICWSLFQP
+IGEVDPSWTSIPYGKPITNQRYYIVDRTAHERPLGVVGEMAVASDVGLALGYWNDAERTA
+SRFVRLPETGERAYLTGDLGRYLPDGSIEILGRDDFQVKIQGHRIELGEIEAVLRQDDEV
+EAAVVVAPASAHGVRRLHAYVVADAGSDAGAADRVLERLAAQLPGYMVPAAITALDELPL
+TRNGKVDRLLLASSAGSRQSADDAAAPDGGEATGSALELVLCAAVADILGLDGVAPGDNF
+FTLGGDSLSGTRLAGLLKELLGVPVPVKTVFQNPVVRDLAGKIAADEQHGAEAVAAAEAF
+GELEAEETDTADAED
+&gt;fig|6666666.279361.peg.62 regulatory protein
+MLGPVEVRRDGHRVAFSGAKLHTVLAALLLARGEVVSDERLCRLLWGWAPPATVSAQLYT
+YISRLRKILGADVTIDRRPPGYAMSIGNATVDLNEFEKLALGGREALIKEDFEKAGELLR
+DALARWNGQPFANATEYLADAEAPRLTEARAVTLEHRIAADLALGRHEQLTGELTGLVAE
+FPLRERIRCQLMTALCRSGRQADAIHLYHHGRAVLADELGVNPGEELQATYRALLDGTLD
+RWPGSAPAVRAGARPRASGPSDGTPAMLPPDTVDFTGREPELELVCRALAPDGQGAGRPR
+RVLVTGMAGLGKTALAVHAAHRCQRHFPDGQLYADLRAADGTPRHPARVLRRLLRALGPM
+DDVPAADDQDQLVRLYRERTRGRQLLIVLDNASGAAQLGPLLPNTPEPAVLVTGRTALPT
+VAGAHTVALAPLEPRASLELLAAAAGPSRVAAAPRAASAIVEHCAGLPLALRIVGTRIAA
+RPHCTPDRLARRLADPVTRLRELHSGDMDVHTSLLPSWRALEPEVRAVFPELAALGPDPF
+PAAEAATALDLPEAEAERLLEALADAALLEVSGADEWGQPCYLFHPLVRLFALSLEEGRA
+AVPAERTGRPERNRRLTHRP
+&gt;fig|6666666.279361.peg.63 hypothetical protein
+MRSTRTAKKTAACLVVLAGMFVGTGAVSAVTAQGGTSVQADDMPWGIVKPLHPSPSGSAG
+TNGDMPWG
+&gt;fig|6666666.279361.peg.64 putative regulatory protein
+MRINGRRQATVLAMLVLYADRVVSVDTLVDAVWPDSPPATARNQIAICVATLRKTFKQAG
+VTDLLITSPPGYLLAKGEHRVDVQEFLERAEQGRDAARHGRTEEACTLFEEALSIWRGSA
+LDETPGSRLEAEATRLEQMRLTLMEERAGLMLQLGRHRALIGELTDLVARHPLREQCREH
+LMLALYRSGQRAEALDVFLAGRRLLTEQLGIEPGPGLRQLHDLILRDSPELTRPPAVATP
+APTALHTVPAQLPAQVMAFTGRQREMASLDRLLKEPYHPHTPALATIVGVGGVGKTALAV
+HWASQVADQFPDGQLFADLRGYDEEQAPVSPAAVLDRFLRALGIAAPQVPVDPDERAALF
+RSLLSTRKTLILLDNVRSFQQLRPLLPGGGRSVVLATSRENLGDLTGDYTALSIRLRMLE
+PTEATALLIKLAGADRFGSDPVAVEQLGALCDCLPLALRIAGARLAAKPNLSVRSLVERL
+RDHRSRLDVLSPGEGGVRAGFRLTYRDLPPEAARMYRRLGLLRTADFAAWAGAAVLDTSV
+WHAEELIDHLVDAQLLEVAESAPGRAARYRFQDLLRLFARERAESDEPEGETDAALERAF
+GAWLWLAEEAHRRIDGRDFPVGRPAAPAPGFLGELADELLGSPMDWFESERTAVTDVVAQ
+AAETGRAGYAWKLTESAVPHFETKNYLEDWQRSAEQALASARCAGDEPGEATMLRLLGSL
+AIYQRRYEQAEGWNMAALRLLRTTGDLGGAALAQRNLAMCARFQGDWERALEYCEAALGG
+FHASGDIGNEAHLLGFQAQIELDRGNVGGALPLAEQAVALSRRTGSVRAEAQSVYRLAEV
+RLRAGGYGEAAEAFGAVLRLTRGEGDRVGEAHALRGLGQTQWSQGLLQASGDTLQQALEI
+TVELADRFLYARVETDLGCVDALGGRCAEAAERFRRACAAFGEVGAQPWRVQAGRLLAAV
+RDAGDVPGGGGPGGLPHRSFTPEELTELLAHPAN
+&gt;fig|6666666.279361.peg.65 Transcriptional regulator, MarR family
+MTCRAESGEAEAFSRAAVAVFRLNGRFTAAVDRLAPASGLSAARWQVLSTVTDEPLSVSE
+VARRVGTTRQSVQRIADLLVRQGLAVYLDNPAHRRAKLLAATERGGAAKQEVDSCLADLA
+RQLCASLGGEEEVHRTAEIIRGLSGALASVGTGGSG
+&gt;fig|6666666.279361.peg.66 FIG00761799: membrane protein
+MYFGAAQRRTATRPVPERGAFAVPVRRPPPPGGVGPARTTAGGRHTAVKRMFVAPDPGRL
+RLRTSVRAVIGVGAAVALAELCGLSLTASITGGLAALLALFTVTDPTVRRQAVTTALLPA
+AGFPVLALATALHGVTPLRDAAFVLVVFCGVYARRWGPRGHALGIFAFMNFFVTQFLHAL
+PAQLPELYAAVGLALAASAAVRFLLWPIERRTPPPAAPAPLPGRGLARHTTRQAFQATAA
+CAVALAVGQVLSEDRWYWAVGTAWWIFVNTASRGETLVRGFRRVLGTVVGVAAGVLIAIP
+LDGAPLPTALLVAACVFGIFYTAAVSYSWMILAVTLMAGLLYGLLGVLDPGLLVLRLEET
+AVGAVCAALAVVLVLPVTTHATNDAWIQRALHCVHAATAQAAARLAGSATADPAPHAAEL
+ETLLARVRTALAPLVHPLSPFRARKARAGQVIALLDDCAREVRGLVAVAADPDAGHDARL
+AAACWRVEAAVQALTAGERELEGPRAAHPAAPPAGTAEPALAHLQGLERALTQLATPLGT
+DPKAPFVISA
+&gt;fig|6666666.279361.peg.67 Superfamily I DNA and RNA helicases
+MSTEEFRKEQQFVTDLYRRLDDLRDQAEQAVEGALRDVGTGFQARLERDVLVAEQSGLLS
+ALNAGENGLCFGRLEFSDGADHHIGRIGIRADDADRTPLVLDWRAEVARPFYLATGHTPM
+GLRRRRHISSRGRVVTALHDEILDLTDAERTGHEGADADAVLLAALDAARTGRMHDIVRT
+IQAEQDRVIRSTHRGVLVVEGGPGTGKTAVALHRAAYLLYAHRELLARRGVLIVGPGPAF
+LGYIGGVLPALGETGVLLSTPGELFPGVHATGTDRPGAAAVKGRASMARVLARVVADRQR
+LPEEVPADTGEEYDTVPEPALEIDHDDHGTLRLDRTMAHEARDRARATGLPHNQARPAFA
+FAVIDALTAQLADRLGADPYGGPNLLGPDDVAQLGKEIATSRAVHAAIDSLWPSLTPQRL
+IADFLAEPTHLPPDEARLIRRARSARPDWTPADVPLLDEAAELLGEDDSALRAAEERQRR
+RRIAYAQGVLDVSAGSQSYEFEDEENEYLAAHDIIDAERMAERHEEADHRSTAERAAQDR
+TWAFGHVIVDEAQELSEMAWRLLMRRCPTRSMTLVGDPAQTGDEAGCGSWERILAPYVGD
+RWELVRLGVNYRTPAEIMAVAAAVLRERDPGFEPPRSVRSTGVRPWARAAEDLAAAVAEA
+VERDRPAEGRLAVIARRERHAALTGVLPGVREGAEPDLTREVVLLDPRQAKGLEFDTVIV
+VEPGEFGPSDLYVALTRATQALGVVHTPGRPPEGPAAGWGALLRR</pre></article><article class="fasta-block"><h3>Streptomyces sp. H021 LGDR01<span class="dim"> · 16 genes</span></h3><button class="copy" type="button" data-copy="fasta-4">Copy FASTA</button><pre class="fasta" id="fasta-4">&gt;fig|6666666.279397.peg.226 Probable non ribosomal peptide synthetase protein
+MSESLAERIAALPKSRRALFQALTGRTGGRAAVREDPEPAPRDPADPPVLSFAQRRLWFI
+DQLQPGSPAYNVPVATRIRGPLDVPALHAALQDIVDRHEVLRTVYTYREGASEALPRVVD
+GFRLPLPLTELPGEEAVRPFYDADAGAPFDLAGAVPLRARLGRLGAEDHVLVLNLHHIVT
+DGWSMRILYTELERAYAARTGAPAEANAPLALQYADFATWQRRRVSGDRLEGLTSFWREE
+LGGAAPVDLPTDRPRPPVFGHEGASRYIDLPPRLIARLREFGKSEGATLYMTMLAGFAAT
+LRRWTGQEDIVVGTSVSGRDHPAFSELIGFFVNTLPLRIRTGGDPGFAELVRATRHTTLQ
+AYAHQELPFDLIVDTLGLPRDPSRPPLTSVMFLLDETPDTAPGLAGLVTEPIDFSSHATK
+YDLMISVHDTGTAVRALVEYPTALFDASTVDRLLGHFLTTLEGAVDRPDAPLSALPLLTD
+AERHAALDDWNATRAPFPQDACLHHLFEQHADRRPDAPAVVLGGLGGWSVTYRELEERAN
+RLAHRLAGAGAGPGRTVALCLRRGPGLVTAILAVLKSGGAYVPLDPDYPAERLALLLEDA
+APPIVVSDAELIGRLPVPDGTARVLLDADRAALAELPATRPDVPVTARDLAYVIFTSGST
+GTPKGIALEHRGVVNNLLDLNRSYGIGPGDSVLALSSPSFDMSVYETLGILAAGGTLVLP
+DPAAAKDPAHWADLVDRHAVTVWNSAPALLGLLVDQLEHAGGPRLPKLRTAFLGGDWIPV
+TQPDRIRAFAPELSFVALGGATEASIHSVEYRVGRVDPQWTKLPYGRPMANQRTYVLDPH
+DRLVPVGVPGELHLGGVGLARGYLNRPELTEEKFVHVELEPGRTERLYRTGDLARYGTDG
+TIELLGRTDFRIKLNGLRIEPGEVESALRDRPGVREAVVAARRTAAGSDRLVGYVVPEDG
+ADLDTAALRTALGAVLPPHCVPAELVLLERLPLSPNGKVDRGALPDPRPAVPVADRPAAA
+PADGDPVALRIAAVWAEVLGVAEVAPDDDFFALGGDSFAAVRAVRAVAAALPDGGAAALR
+VVDLFSNPTPAGLAARTAELGAAGTGAHRLLHRLTPERPPGTTFLTLVCFPHGGGDAIAY
+QPLAAQLPPHIELLAVSPPGHDPLRPGPMLPVPDFAELAAREIARTVRGPYAVYGHCAGV
+VTALETTHVLERLGQRPVALDLAAALPEEDPEYALEMERVSGDDDLVAYLTTMDGFDGVL
+DDRDLTAVLRMVRHDMTEAARFFARTPAGYDRPLATPLTCIIGDADDATDGYEDGYRAWG
+RYAADVRLAVIPGGRHYFAKHLPDRLAALLADLHRNGGNHV
+&gt;fig|6666666.279397.peg.227 non-ribosomal peptide synthetase
+MSDLAERLGRLPQGQRSRLLGRMRNQMTAGVGRRVELKRADHGPRSRSSFQQEQMWFVDK
+LGAGKARNNIALSITLGGPLDRAALHEALNAVVARHQVLHSKLVEIDGVPWQEPVPSFVL
+GIQSTDLSGSEDADRELAELTAGCAAAPFDLAAAPPVRAHLVRLAADRHVLLWVVHHIAW
+DPGSTRIFTEELTTSYAAAAAGKRPEAPRLAVEYADFAAWQRAKLENDEHGRALSAKWRQ
+ILAGAVATEVMPDHPRGPETKGDGRGLKLTLDQKLLDRLTELADAGSTTVFTTLLAAFNA
+LLRHWTRTEDVVVGTASASRPHPDLEQVIGCFVQMITLRTEVTDGLTFRELVTRTAASVM
+DSFTSSELPFEQVVEAVRPVRDPLRHPLFQIEFTSLGRWGTHRAQAADVEFTMDQLHDGA
+AKFDMSFLVGENDGLELSLEYNTSLYRHGTASALLAAFRQVLEQVADNPDLRVGDISLVE
+EPAASRHARELSRGGPVDEAAWTTTLDRAFRERATIHPDAVAVRHGATRLDYAALDRWSE
+AIAHRLRDRGVGHGDPVAVCVARGPAAVAGVLGVLKAGAHYIPVDPAAPAERTRTVLADA
+KVRHALVDESAQLPVPLELVNTGTAAPVREVPSLALSSTPADLAYVLYTSGSSGTPKGVM
+IEHRSVTHFSRTIAKAYEIKAEDRVLQFAPLTFDVSVFEIFTTLLAGGSLVIATDDERRD
+PALLQARMREDAVTVAELPPALLPLLDQAALPDLRLVSVGGEAFPGRLVAEWTAGERRFV
+NGYGPTEATVAVTLMDCTGSYDRNPPIGRPMPGHQAFVLDERLRPVPPGVPGELCVAGPG
+VARGYLGRPDLTAERFADNPYADGPETARLYRTGDLVRWLPGGNLDFLGRTDRQLKVRGH
+RIEPGEVEAVLTGHPSVQQAVVVAQPAAGGERMLAAYVTVEQVGSYASEVADAEGLRAYT
+AVRLPGYMVPVVVVLDELPLTPHGKVDTAALPLPTEHSAQGGTPPRDAVEEQICRDILTP
+LLEWQNPDVEGDFFALGGSSLQATIVVSRVRALFGIDIALADFFGRPTVSGLAELVRAAK
+AEAAGEQDRLLAVFEQIENMSDEEAAALLGSLQQPEGP
+&gt;fig|6666666.279397.peg.228 Non-ribosomal peptide synthetase
+MAGPAGLEGALAALPEGKRELARLMLAARRPVPAHPAPRSGAGPVPPTALQTRLWRRERT
+HPAVATGSHALRLTGPLDPRRLEEALTGVLRRHEALRTRLVRSTADQPRLHVDGEPVLRL
+TRADLSGFTPQAAAERTALQLTESASTVLDLESGRTSAFRLLRTAPDEHVLILASHLAVF
+DGWSSGVFLADLAAGYREGPEDLTPPELQFPDYADWQHRWLAGPDGTAELTRRRAGFAAD
+PPAPRAPGGFERGHLPVRLARGPVDAGLELGAAEGATPFMTLLAALGVVLARRDGRTSVV
+IGTPAAGRFAAPLEGAVGQYTTVVPIRLDLAGGPSFRELLHRTRTAVAEALAHQRLPVDV
+LFGDGTPPPYNVLFALHNYPAVPLDLPGIEVGQLPGPPARHLELYSPDPAAALACVGLVE
+RDGEIGGTAEYNRHAATPEDVRGLLTGIEEVLDRAVAAPASPVTTTRH
+&gt;fig|6666666.279397.peg.229 putative acyl-CoA dehydrogenase
+MLTTEFYRAPADCGLVRSGAGVPRTPMRALREDIHDILVSAPVAEARRTRDPRPIHRALG
+ERGLLAPQWPEEYGGRGVSQVAAAVLVEELAMHDVPDLLHTLTVQIVGSTLLNVASPQMK
+ARHLPGFADGTSFGCVLFSEPQAGSDLNILSTRAVSDGRGGYKLYGTKVHSLFARFADYG
+LCLARGEDDAFSLFLVPLAQPGVTIRQIPGIGDDAFHEVALDGVAVTADDVVGGIGQGWA
+IVVKTLAFERTGLDYYVKALRWYRAAVERLEAHTDRLEAGQHDQIGLAKLNARLLAAGTL
+VRRVLTRLDRGELNEDEAAAAKWYTTELAAEVAWWAAELDGDTSMTLDDPEVDGVAHPLD
+SAMREAPGMRISGGTAEMMLETLARLRLDSGAEVRP
+&gt;fig|6666666.279397.peg.230 Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)
+MTTHAVNGSGTDGAAGAAPERWREREDEDSLFRQLRLTVRQGLEVDGDTPAGAWEALTQV
+GAWEFALPIEKEGLDLGQAVLAMVCEEAGNAMQPVPLADTLLALDVLSALGPLAPEGTDD
+RLDRVRAGELQLAVPGRLPDPRGAVPPGIAWKPDGDGAGVVLTGTGGPFAAGVGPDALLV
+LASGPDGPCVALVDLPTAGVTVRPLRDHGGGAVAGAVFDEARIPAGSVLLRGVAAEHALA
+RVGLRAAVHQASLLAGITAAALTAVVSRIRGRQQFGQALVKHQGPRLRVAGLLARLDAVR
+WAVGDAARDLDEGRLTPGEAAGLIALTAETTLDVTRDAVHLHGASGLVRDGLVAGCYRRA
+AWEALRCGRPAQLWDTAAHTP
+&gt;fig|6666666.279397.peg.231 GCN5-related N-acetyltransferase
+MSLEVRPATADLWDDVRRVLQPKKSAHTCWCMAWRLTTGDYGRMTAEERGEHLRTLTEKA
+DPPPGVLGFLDGEVAGWCNVAPRRQLDRLTSSKTITPVDDVPVWSVTCFVVRKEFRGKGV
+ASGLLEGAVEHARANGAPAVEGYPVDPEGGRVNPTLAYVGTMDMFERAGFRRIQRTEAKS
+DKRHRWIVRRDLV
+&gt;fig|6666666.279397.peg.232 Low-specificity L-threonine aldolase (EC 4.1.2.48)
+MTTGGCGIADLRSDTVTRPGPGMRAAMAGAEVGDDLFGEDPTVRALEERLAGLFGFPAAL
+FTPSGVMANQIALQLLVAPGEELVCDAEAHVLAHEEASPARYGGIQTRTVTAERGVITPA
+LLAGVLRRGNAYTLGTRAVEVEQTHTRAGGTVHPLDTLRAVRELTSGAGVAVHMDGARIW
+NAMAATGTPAARYGATADSLSVCLSKGLGAPVGSVLLLRSEHLPRARKLRHGLGGGMRQS
+GILAAAGLYALDHHVERIAEDHDHAGLLAAGLRDAGFPVRPPETNIVLVGVPGADEVVAR
+AAQEGVLVTAPDPDTVRLVTHLDAGRKACRRALEVLTAVMTDVVAGARESAPAGRS
+&gt;fig|6666666.279397.peg.233 hypothetical protein
+MTFSGFPPSALRLYEDLAADNSKESWRLRHRERYERDVRAPMDELAAELGTFFEEWAGPA
+GVQVLGPVRDTRMSHDKSPYKTYQGAYLDLLPCLGLWVHLDRDGLYASGRWYPYAGAEVA
+RYRAAVEEEDGGAELALITGRLARAGFVLGGDRLKSRPRGVPADHPRLDLLRHRKIDAGR
+RYGPAAGLHTARAGELVRETWLLVRPLLDWMAARELTPKPRERGVDDPS
+&gt;fig|6666666.279397.peg.234 Serine hydroxymethyltransferase (EC 2.1.2.1)
+MSLTLPAPVTGPLDEDGLPDGAPPAPAPDLVDFAAHANTRLRERDSVLYDLLARESARQR
+DTLMMVAASSVADPSVLACEGSALGNLTAEGYPGNRYHAGCGVADEIERLAIERACAAFG
+AQDAIVQPHSGSSANLAVITALLSPGDSLLGLDLDCGGHLTHGSPASVTGRYYRAHGYRV
+TPEGLLDYDQIRELALEHRPKLIVCGASAYPRSIDFARFREIADEANAYLMADISHIAGL
+VAAGLHQSPVDHAHVTTTSTYKQLYGPRGGLILLGREARRAGPERGTLAATLRRAVFPFT
+QGTPDLASVAAKARALDFVASPDFAEVAKRLADGAQAIAERLLDRGFRLVTGGTDTHMVL
+LDLRGTGVTGDVAEEALESCGIVVNRNRVPGDTTPVRVTGGLRLGTNTLAARGMDRTVAA
+ECADLVADVLAALAASGGVLPDALRDRVRTRVSELCAAHPLPGYLP
+&gt;fig|6666666.279397.peg.235 Siderophore biosynthesis non-ribosomal peptide synthetase modules
+MTELLPARADSAASFPMTETQQALMIGRGEAVEMGGIGCYGYFEWERADLDPERFADAWR
+KVVARHDMLRAIGGTDGTQWVPSDPLPFAIPVVDLTGLSAEAAREHLAALREEMSHVVFP
+VGSWPLFDLRIVRLGGPENLGRVHLGIDLQVLDASSAFQVLFPELVDLYEDPDAELPEPG
+IGFAEYARWRADALPHTEAFRAARDYWVQRVPTLPPAPSLPTGGPAGDTGEVRFDRREHR
+LSPADWQRFTERAHGAGLTPSVLLTAAFAEVVRAWAEESDFTINYPVFQRPAVHPDITGV
+LGDFTNAVMLAADGSGATFLDRAHALRDQLARDVEHGSFNGVRVLRELTRLHGVGAQAGM
+PVVVTSLLDYPVRRPVTDLGREVYSISQTPQVTLDVQLRELASELRVIWDFVDGAFAPGF
+VDAAFGVYVDLLARLTDDPDSLHTARFDLIPPAERELRRQVNDTSGQIPYTTLHELFARQ
+ADLTPDAEAVVDASGRRLSYAELASYAWRIGHTLREHGAAPGELVAVVMEKGWEQYAAVY
+GILASGAAYLPLDASVPPERLRRLLAEAKVDRILTQSSLDSRISWPPTARRYRVDKDFET
+GAATRPDTAQTPADLAYTIFTSGSTGEPKGVMVDHIGVVNLIRDVAERFEVGARDRLLAI
+SGLHFDASIYDVFGVLTQGGTVVVPPPFEHAEPDVWADLVQAEQVTLWNSVPVLMELLVG
+EAEVRERRGGGRPLESLRLSVLSGDWIPLTLPDRLRAQSPRIQVVGSGGPTETICWSLFQ
+PIGEVDPSWTSIPYGKPITNQRYYIVDGASYERPLGVVGEMAVASDVGLALGYWNDAERT
+ASRFVRLPETGERAYLTGDLGRYLPDGSIEILGRDDFQVKIQGHRIELGEIEAVLRQDAE
+VEAAVVVAPASAHGVRRLHAFVVAGPGSDAGAADRVLERLAAQLPGYMVPAAITVLDELP
+LTRNGKVDRLLLASSAGSRQSADDAAVRDAGDGPGSALELVLCAAVADILGLDGVAPGDN
+FFTLGGDSLSGTRLAGLLKELLGVPVPVKTVFQTPVVRELAEKIAADEQHGAEAVAAAEA
+FGELEADGTDTADADG
+&gt;fig|6666666.279397.peg.236 regulatory protein
+MLGPVEVRRDGHRVAFSGAKLHTVLAALLLAREEVVSDERLCRLLWGWAPPATVSAQLYT
+YISRLRKILGAEVMIDRRPPGYAMSIGNATVDLNEFEKLALAGREALIKEDFERAGELLR
+DALARWNGQPFANATEYLADAEAPRLTEARAVTLEHRIAADLALGRHEQITGELTGLVAE
+FPLRERIRCQLMTALCRSGRQADAIHLYHHGRAVLADELGVNPGEELQATYRALLDGTLD
+RWPGSAPAARAGARPRAAGPSAGTPAMLPPDTVDFTGRGPELELVCRALTPDGQGAGRPR
+RVLVTGMAGLGKTALAVHAAHRCQRHFPDGQLYADLRGPDGTPQHPARVLRRLLRALGPT
+DDVPVTDDQDQLVRLYRERTRGRQLLIVLDNASGAAQLGPLLPNTPEPAVLVTGRTALPT
+VAGAHTVALAPLEPRDSLELLAAAAGPARVAGAPRAATAIVEHCAGLPLALRIVGTRIAA
+RPHCTPDRLARRLADPVTRLRELHSGDMDVHTSLLPSWRALEPEVRAVFPALAALGPEPF
+PAAEAATALDLPEAEAERLLEALADAALLEVSGADEWGQPCYLFHPLVRLFALSLEEGRA
+AVPGERAGRAEHNRRLTHRP
+&gt;fig|6666666.279397.peg.237 hypothetical protein
+MGTGAATALTAPASTSVQADDMPWGVVKPLHPSHPGSAGTNGDMPWG
+&gt;fig|6666666.279397.peg.238 putative regulatory protein
+MRINGRRQATVLAMLVLYADRVVSVDTLVDAVWPDSPPATARNQIAICVATLRKTFKQAG
+VTDLLITSPPGYLLAKGEHRVDVQEFLERADQGRDAARHGRTEEACTLFEEALSIWRGSA
+LEETPGSRLEAEATRLEQMRLTLVEERAGLMLQLGRHRALIGELTELVARHPLREQCREH
+LMLALYRSGQRAEALDVFLTGRRLLTEQLGIEPGPGLRQLHDLILRDSPELTRPPAVVTP
+APAAVHTIPAQLPAGVMAFTGRQREMASLDRLLKEPYNPHTPALATIVGVGGVGKTALAV
+HWASQVADQFPDGQLFADLRGYDEEQAPVSPAAVLDRFLRALGIAAPQVPADPDERASLL
+RSLLSTRKTLIVLDNVRSFHQLRPLLPGGGRSVVLATSRENLGDLTGDYTALSIRLRMLE
+PTEATALLIKLAGADRFGSDPVAVEQLGALCDCLPLALRIAGARLAAKPNLSVRSLVERL
+RDHRSRLDVLSPGEGGVRAGFRLTYRDLPAEAARMYRRLGLLRTADFAAWAGAAVLDTSV
+WHAEELIDHLVDAQLLEVAEAAPGRAARYRFQDLLRLFARERAEADEPEAETDAALERAF
+GAWLWLAEEAHRRIDGRDFPVGRPAAPAPGFLSELADELLGSPMDWFESERTAVTDVVAQ
+AAETGRAGYAWMLTESAVPHFETKNYLEDWQRSAEQALASARRAGDEPGEATMLRLLGSL
+AIYQRRYEQAEGWNMAALRLLRTTGDLGGAALAQRNLAMCARFQGDWERALEYCEAALSG
+FHASGDIGNEAHLLGFQAQIELDRGNVGGALPLAQEAVALSRRTGSVRAEAQSVYRLAEV
+RLRAGDLDEAAEAFGAVLRLTRGEGDRVGEAHALRGLGQTQWSQGLLQAAGETLRQALEI
+TDELADRFLYARVETDLGCVDALGGRCGEAAERFRRACAGFGEVGAQPWRAQAGRLLAAV
+QDAGGGEAPGGGGPGGLPHRSFTPEELTELLAHPAN
+&gt;fig|6666666.279397.peg.239 Transcriptional regulator, MarR family
+MTRTAESGEAEAFSRAAVAVFRLNGRFTAAVDRLTLSFGLSAARWQVLSTVTDESLSVSE
+VARRVGTTRQSVQRIADLLVRQGLAHYLDNPAHRRAKLLAATERGAAAKREIDSCLAESA
+RHLCASLGGEEEVRRTAEIIRGLSGALSSLGTGDSP
+&gt;fig|6666666.279397.peg.240 FIG00761799: membrane protein
+MFVAPDPGRLRLRNAARAVIGVGAAVALAELCGLSLTASITGGLAALLALFTVTDPTVRR
+QAVTTALLPAAGFPVLALATALHGVTPLRDAAFVLVVFCGVYARRWGPRGHALGIFAFMN
+FFITQFLHALPAQLPELYAAVGLALAASAAVRFLLWPIERRTPPPAAPAPLPGRGLARHT
+TRQAFQATAACAVALAVGQALSEDRWYWAVGTAWWIFVNTASRGETLVRGFRRVLGTVVG
+VAAGVLIAIPLDGAPLPTALLVAACVFGIFYTAAVSYSWMILAVTLMAGLLYGLLGVLDP
+GLLVLRLEETAVGAACAALAVVLVLPVTTHATNDAWIQRALHCVHAATAQATARLAGSPT
+ADPAPHAAELETLLARVRMALAPLVHPLSPFRARKARAGQVIALLDDCAREVRGLVTVAA
+DPDAGRDARLAAACWRVEAAVQALTAGERELEGPEAAGTAASPVGTAEPALAHLQGLERA
+LTELATPLGSDPKAPFVISA
+&gt;fig|6666666.279397.peg.241 Superfamily I DNA and RNA helicases
+MSTEEFRKEQQFITDLYRRLDDLRDQAEQAVEGALRDVGTGFQARLERDVMVAEQSGLLS
+ALNAGENGLCFGRLEFSDGGDHHIGRIGIRADDTERTPLVLDWRAEVARPFYLATGHTPM
+GLRRRRHISSRGRVVTALHDEILDLTDAERTGHEGADADAVLLAALDAARTGRMHDIVRT
+IQAEQDRVIRSTHRGVLVVEGGPGTGKTAVALHRAAYLLYAHRELLAKRGVLIVGPGPAF
+LGYIGGVLPALGETGVLLSTPGELFPGVHATGTDRPGAAAVKGRASMARVLARVVADRQR
+LPEHVPADTGEEYDTVPEAALEIDHDDYGTLLLDRTMAHEARDRARATGLPHNQARPAFA
+FRIIDALTAQLADRLGADPYGGPNLLGPDDVAQLGKEIATSRAVHAAIDSLWPSLTPQRL
+IADFLADPTHLPADEARLIRRAPSARPDWTPADVPLLDEAAELLGEDDSALRAAEERQRQ
+RRIAYAQGVLDVSAGSQSYEFEDEENEYLAAHDIIDAERMAERHEEADHRSTAERAAADR
+TWAFGHVIVDEAQELSEMAWRLLMRRCPTRSMTLVGDPAQTGDEAGCGSWERILSPYVGE
+RWELVRLGVNYRTPAEIMEVAAAVLRERDPGFEPPRSVRSTGVRPWARAAGDLAGAVAEA
+VERDRPAEGRLAVIAPRERHAALAAVLPGVREGAEPDLTQEVVLLDPRQAKGLEFDTVIV
+VEPAGFEPSDLYVALTRATQALGVVHSPGRAPAGRAAAWGGLLRR</pre></article><article class="fasta-block"><h3>Streptomyces yangpuensis LBMK01<span class="dim"> · 21 genes</span></h3><button class="copy" type="button" data-copy="fasta-5">Copy FASTA</button><pre class="fasta" id="fasta-5">&gt;fig|6666666.279404.peg.4060 putative cytochrome P450 hydroxylase
+MEIDLLDPGPFGRNDFWPTFTWLRANSPVHWHPEPGSDDGGFWALSRHRDIMKVYADSDT
+FVSARGMRLGSDPAAVAAVAQRMLIVSDVPHHTRLKRALGQAFGPQQMPRLEALVEQVVA
+DLVTEAAEADELDFIDLAKQLPNRVVCAILGIPRADWAWIGALTTDAFDSPDEAVRSNAH
+SEIFLYFIELLAERRARPGEDLVSQIAHDTLVDEGDGSERPLSDHEIVFNLNGVLSGANE
+TTRYSAAGAVHMFAEHPDQWRLLRRLGPDGIAPAVEEILRWTTPGVHALRTAAHDTEIAG
+TPIAAGARVTLWNVSANRDEDVFADPHSFRVDRRPNRHVAFGHGRHLCLGARLARFELGA
+LLTEMLAVLDGFELTGPATFNSSNFTWGINSLPVRLLRSRAFAK
+&gt;fig|6666666.279404.peg.4061 iron aquisition yersiniabactin synthesis enzyme (Irp2)
+MTTALVDFNRSDAAFPATGYPELLAAQAARTPTATALAHGDRSWTYAEVEAATNRLAHAL
+IARGAAPGTRIGLCYPRSAEYVLGSLAILKTGAAIVALDPVNPDDRLAAMIGDADPLLVL
+TPAELARRIPEDVPRAEVATAGQGHPDTAPASVTGPDTVSHLIYTSGSTGTPKAVLERHG
+ALTNLVHWTTRAYGVRPGDRASWMSTPGFAVQIMEWLAYLPAGAAIHIPEAGQAQTPEQI
+RDWLAGEGITHTMLVAALAEPVWGLDWPADTALRILVTTAERVHSWPPVDTPFRVVMTYG
+TTETTNVLSCLDLGAGTDFTSQATSDEVRATRQVPVGVPIANLRVHLLDEDGRPVPEGEV
+GRLHVSGAGVAAGYHGRPELTAAKFLPNFLPDDPHPVLYDTGDLARRREDGAVELLGRSD
+SQVKIRGFRVELGEVETHIARLDGVAEAVVVTQERGPGDKRLIAYVSPAGGAEPDSATVR
+AEVARTLPYYMVPASVVVLPSLPRLPNGKVDRRSLPEPPEGRDGVGAGYEAPRNEVEDGL
+SRLWADAFRTDGVGIHDNFFELGGHSLLAFQLIDEIRRRYGVELSLSDLSTCPTVAELAT
+LVTTERAGGRGSFGGLPAIVPDPAARFDPFPLTESQQALWIGRGGLVELGNVGCHGYFEW
+ESEKLDVERFEGAWRRLVERHDALRTRVLPDGTQQVFEEIPDYEIPVTDFGGLDEETRAA
+ELAALRERLSHQVLDADAWPLFDVRISLLGGGRARIHLSLDFLVADAWSYFQVLIPDLVT
+YYVEPDAELAPLELTFRDYVLAVGNSLRDSEIYRRSEWYWRDRLATLPPAPALPERPADA
+PELPVRFERRSHVVSPEQWTRIQERAHAREVTPSGVLAAAYAEILGRASGQARFTINFPL
+FNRLPLHPQVNALLADTTTTLLLAVEQQDSTFAGRAQAVQRRLWADLEHRYFSGVQVLRE
+LTKLRGSLAPAMPVVMTSLAGHPPQYEETELGAPVYGISQTPQVSLDFQVFEKPEGLTFN
+WDFLPAVYPDGLIDSMFEEFTALLEALGEDEEWERYSPPPGEEGADQARAEERDTGDAWE
+RYWAGIQRTGRGGDVIWDADSGEEFQWLLDQAQRHFRAGLPLIDLGCGNGRYSRELAPHY
+PKVVGVDVSVSAIDHARREAEGVPNVDYLAIDMTDAEQAAVLGEGPYNIFVRGVFHVLDT
+EARARLAAIADRLLGDEGTLIVHEPDYSSNSFGYLGFVGGKRGRAEDLVGPLEAAGVRHS
+HRFTRPELAEAFGAEGWEIVEDEAIELHAIDPRSDSDALRLPGYYAVLRRRR
+&gt;fig|6666666.279404.peg.4062 4&#x27;-phosphopantetheinyl transferase (EC 2.7.8.-)
+MAGLALAGPTGAVLAAAGDVRGLFTRTELDRAGALRSAGDRDDFLAAHALVRLCAGRLLG
+RPAQSLTVVQSCGSCDRPHGRPRLAEAPGTGVSLAHTRGWVAAAAAAGPVGVDVEAADDG
+PLDWRTASSVCTEKELAALRSDTHPRRAFLRQWVRKESLVKVGAGTLDEPARLDLPVFGQ
+EPPRWHGWRLLDWGGAEAVGCVAAREEMRLRLLG
+&gt;fig|6666666.279404.peg.4063 hypothetical protein
+MERRTTERLLRARAQAIGDGVREDSVAAVLDRVLAVQAQDLPAAELGLRVRARGLTQEAV
+RRATDTERTAVRGWFMRGTLQLVPAADARWLLALFGPVHLALAARRLRELGLDEALCTRS
+ERVITDAIAAEGPLTRAGLTQRLTTLGVEPKGQSAFHLIRRAALAGLICHGPQRDGEATF
+VLLDDWLPATGPLPYTGEAAVRELARRYRAAHGPADAADFVHWSGLKTTTGRNAWAAVRD
+TGPEDPPVPGEPDVRLLPAYDNYLVGYRSRDLSVPAEHERRVWPGGGQIRATVLVDGLAV
+GTWSGGRRGAPVKVDPFPGTEPVSPAVAAGIARESADIARFST
+&gt;fig|6666666.279404.peg.4064 major facilitator superfamily MFS_1
+MALGRHSDFNRLWFGQTVSNFGDKISLLALPTLAVVVLDGGALEVGVLGALRFLPFLLLA
+PIAGLVADRVSRRTVMIVADLGRFLALATIPLAFALDSVTMTHIFIVAGITGCLTTFFEV
+SYQSWLPQLIGTENLIEGNTKLQISRSVAEAVGAGAGGALIQLLGAARAITADAFTFLIS
+LIALLVIRHRDVRERTEERKASAKAEMKEGMKTLFGNPVLRGLFTANVVVNLGAAMGDAI
+LIVYAYKELNLSPGQVGAAFAVMSVFVIVGAVLSEVVSKSLSVGRLLVITAVVLGAGYIL
+VPTGGAVGGFVGLIVVQAIIGFVSPMFDIHVLSLVQGVTPNEQMGRVSGTALSAVYGALS
+LGYFAGGALGEAIGLTGGLAVAGAVTIVGGLTLLTGPVAKIKEMPGGDDTAEEGSPASDE
+AKVTA
+&gt;fig|6666666.279404.peg.4065 Probable non ribosomal peptide synthetase protein
+MSESLAERIAALPKSRRALFQALTGRTGGRAAVREDPEPAPRDPADPPVLSFAQRRLWFI
+DQLQPGSPAYNVPVATRIRGPLDVPALHAALQDIVDRHEVLRTVYTYQESATEALPRVVD
+GFRLPLPLTELPDEESVRPFYDADAGAPFDLAGAVPLRARLGRLGAEDHVLVLNLHHIVT
+DGWSMRILYTELERAYAARTGAPAEPNAPLALQYADFATWQRRRVSGDRLDGLTSFWREE
+LGGAAPVDLPTDRPRPPVFGHAGASRYIDLPPRLIARLREFGKAEGATLYMTMLAGFAAT
+LRRWTGQEDIVVGTSVSGRDHPAFSELIGFFVNTLPLRIRTGGDPGFAELVRATRHTTLQ
+AYAHQELPFDLIVDTLGLPRDPSRPPLTSVMFLLDETPDTAPGLAGLATEPIDFSSHATK
+YDLMISVHDTGTAVRALVEYPPDLFDASTVDRLLGHFLTTLEGAVDRPDTPLSALPLLTD
+AERRAALDDWNATRAPFPQDACLHHLFEQHADRRPDAPAVVLGGLGGWSVTYRELEERAN
+RLAHRLVEAGAGPDRTVALCLRRGPGLVTAILAVLKAGGAYVPLDPDYPAERLALLLKDA
+APPIVVSDAELVGRLPVPAGTARVLLDTDRAALAELPATRPEVPVTARDLAYVIFTSGST
+GTPKGIALEHRGVVNNLLDLNRSYGIGPQDSVLALSSPSFDMSVYETLGILAAGGTLVLP
+DPAAAKDPAHWADLVERHGVTVWNSAPALLGLLVDQLEHAGGPRLPRLRTAFLGGDWIPV
+TQPDRIRAFAPELSFAALGGATEASIHSVEHRVGRVDPQSTKLPYGRPMANQHTYILDPH
+DRLVPVGVPGELHLGGVGLARGYLNRPELTEEKFVHVELEPGRTERLYRTGDLARYGTDG
+TIELLGRTDFRIKLNGLRIEPGEVESALQGRPGVREAVVAARRTAAGSDRLVGYVVPEDG
+ADLDTAALRTALGAVLPPHCVPAELVLLERLPLSPNGKVDRGALPEPRPAAPAPDRPAAV
+APAGGDPVALRIAAVWAEVLGVAEVAPDADFFALGGDSFAAVRAVRAIAAALPDGGAAAL
+RVVDLFSNPTPVGLAARSAELGGSGAQAHRLLHRLTPERPAGTTALTLVCFPHGGGDAIA
+YQPLAAQLPPHIELLAVSPPGHDPLRPGPMLPVPDFAELAAQEISRTVRGPYAVYGHCAG
+VVTALETTHVLERLGQRPIALDLAAALPEEDPEYALEMERVSGDDDLVAYLTTMDGFDGV
+LDDRDLTAVLRMVRHDMTEAARFFARTPGGYEQPLTTPLTCIIGDADDATEGYEDGYRAW
+GRYAADVSLAVIPGGRHYFAKHLPDRLAALLADLHRNGGNHV
+&gt;fig|6666666.279404.peg.4066 Siderophore biosynthesis non-ribosomal peptide synthetase modules @ Bacillibactin synthetase component F (EC 2.7.7.-)
+MSDLAERLGRLPQGQRSRLLGRMRNQMTAGVGRRVELKRADHGPRSRSSFQQEQMWFVDK
+LGAGKARNNIALSIALGGPLDRAALHEALNAVVSRHQVLHSKLVEIDGVPWQEPVPSFVL
+GVQSTDLSGSEDADRELAELTAATAAAPFDLAAAPPVRAQLVRLAADRHVLLWVVHHIAW
+DPGSTRIFTEELTSSYAAAAAGRRPEAPRLAVEYADFAAWQRAKLENDEHGRALAAKWRQ
+ILAGAVATEVMPDHPRGPETKGDGRGLKLTLDQKLLDRLTELADGSSTTVFTTLLAAFNA
+LLRHWTRTEDVVVGTASASRPHPDLEQVIGCFVQMITLRTEVTDGLTFRELVTRTAASVM
+DSFTSSELPFEQVVEAVRPVRDPLRHPLFQIEFTSLGRWGTHRAQAADVEFTMDQLHDGA
+AKFDMSFLVGENDGLELSLEYNTSLYRHGTASALLTAFRQVLEQVAENPDLKVGDISLVE
+EPAASRHARELSRGGPVDEAAWTTTLDRAFRERATIHPDATAVRHGTTRLDYAALDRWSE
+AIAHRLRDRGVGHGDPVAVCVARGPAAVAGVLGVLKAGAHYIPVDPAAPAERTRTVLADA
+KVRHALVDESAQLPVPLELVNTGTAAPVREVPSLALSSTPADLAYVLYTSGSSGTPKGVM
+IEHRSVTHFSRTIAKAYEIKAEDRVLQFAPLTFDVSVFEIFTTLLAGGSLVIATDEERRD
+PALLQARMREDAVTVAELPPALLPLLDQAALPDLRLVSVGGEAFPGRLVAEWTAGERRFV
+NGYGPTEATVAVTLMDCTGSYDRNPPIGRPMPGHQAFVLDERLRPVPPGVPGELCVAGPG
+VARGYLGRPDLTAERFADNPYADGPETARLYRTGDLVRWLPGGNLDFLGRTDRQLKVRGH
+RIEPGEVEAVLTGHPSVQQAVVVAQPAAGGERMLAAYVTVEQVGSYASEVADAEGLRAYT
+AVRLPGYMVPVVVVLDELPLTPHGKVDTAALPLPTEQSAQGGTPPRDAVEEQICRDILTP
+LLEWQNPDVEGDFFALGGSSLQATIVVSRVRALFGIDIALADFFGRPTVAGLAELVRTAK
+AEAAGEQDRLLAVFEQIENMSDEEAAALLGSLQQPEGP
+&gt;fig|6666666.279404.peg.4067 Non-ribosomal peptide synthetase
+MAGPAGLEGALAALPEAKRELARLMLAARRPVPAHPAPRSGAGPVPPTALQTRLWRRERT
+HPAVATGSHALRLTGPLDPRRLDRALTGVLRRHEALRTRLVRSTSDQPRLHVDEEPVLRL
+TRADLTGFTPQATAERTALQLTESASTVLDLESGRTSAFRLLRTAPDEHVLILASHLAVF
+DGWSSGVFLADLAAGYREGPETLTPPGLQFPDYADWQHRWLAGPDGTAELARRRAVFAAD
+PPAPRAPGGFERGHLPVRLARGPVDAGLELGAAEGATPFMTLLAALAVVLARRDGRTSVV
+IGTPAAGRFAAPLEGAVGQYTTVVPIRLDLAGGPAFRELLHRTRTAVADALAHQRLPVDV
+LFGDGTPPPYNVLFALHNYPAVPLDLPGIEVGQLPGPPARHLELYSPDPAAALACVGLVE
+RDGEIGGTAEYNRHVATPEDVRGLLTGIEEVLDRAVAAPGSPLVTARH
+&gt;fig|6666666.279404.peg.4068 putative acyl-CoA dehydrogenase
+MLTTEFYRAPADCGLVRSGADVPRTPMRALREDIHDILVSAPVAEARRTRDPRPIHRALG
+EHGLLAPQWPEEYGGRGVSQVAAAVLVEELAMHDVPDLLHTLTVQIVGSTLLNVASPQMK
+ARHLPGFAAGTSFGCVLFSEPQAGSDLNILSTRAVSDGKGGYKLYGTKVHSLFARFADYG
+LCLARGEDDAFSLFLVPLAQPGVTIRQIPGIGDDAFHEVALDGVAVTADDVVGTIGQGWA
+IVVKTLAFERTGLDYYVKALRWYRAAVERLEAHTDRLEAGQHDQIGLAKLNARLLAAGTL
+VRRVLTRLDRGELNEDEAAAAKWYTTELAAEVAWWAAELDGDTSMTLDDPEVDGVAHPLD
+SAMREAPGMRISGGTAEMMLETLARLRLDSGAEVRP
+&gt;fig|6666666.279404.peg.4069 Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)
+MTTQAVNGSGTQGAAGEAPERWREREDEDSLFRQLRLTVRQGLEVDGDTPAGAWEALTQV
+GAWEFALPIEKEGLDLGQAVLAMVCEEAGNAMQPVPLADTLLALDMLSALGPLAPEGTDD
+LLDRVRAGELQLAVPGRLPDPRGVVPPGIAWKPDGDGAGVVLTGTGGPFAAGVGPDALLV
+LASGPDGPCVARVDLPAPGVTVRPLRDHGGGAVAGAVFDEARIPGGSVLLRGLAAEQALA
+RVGLRAAVHQASLLAGITAAALTAVVSRIRGRQQFGQALVKHQGPRLRVAGLLARLDAVR
+WAVGDAARDLDEGRLTAGEAAGLIALTAETTLDVTRDAVHLHGASGLVRDGLVAGCYRRA
+AWEALRCGRPAQLWDTAAHTP
+&gt;fig|6666666.279404.peg.4070 GCN5-related N-acetyltransferase
+MSLEVRPATADLWDDVRKVLQPKQSAHTCWCMAWRLSTGDYGRMTAQERGEHLRNLTEKA
+DPPPGVLGFLDGDVAGWCNVAPRRQLDRLTSSKTITPVDDVPVWSVTCFVVRKEFRGKGV
+ASGLLEGAVEHARANGAPAVEGYPVDPEGGRVNPTLAYVGTMDMFERAGFRRLRRTEAKS
+DKRHRWIMRRDLV
+&gt;fig|6666666.279404.peg.4071 Low-specificity L-threonine aldolase (EC 4.1.2.48)
+MTTGGSGIADLRSDTVTRPGPGMRAAMAGAEVGDDLFGEDPTVRALEERLAGLFGFPGAL
+FTPSGVMANQIALQLLVAPGEELVCDAEAHVLAHEEASPARYGGIQTRTVTAERGVVTPE
+LLAGVVRRGNAYTLGTRAVEVEQTHTRAGGTVHPLDTLRAVRELTSGAGVAVHMDGARIW
+NAMAATGTSAAQYGETADSLSVCLSKGLGAPVGSVLLLRSEHLPRARKLRHGLGGGMRQS
+GILAAAGLYALDHHVERIAEDHDHAGLLAAGLRDAGFPVRPPETNIVLVGVPGADEVVSR
+AAQEGVLVTAPDPETVRLVTHLDAGDKACRRALEVLTAVMTDVVAGARRNAPAGRP
+&gt;fig|6666666.279404.peg.4072 hypothetical protein
+MTFSGFPPSALRLYEDLAADNSKEAWRLRHRERYERDVRAPMDELAADLGTFFEEWAGPG
+AVQVLGPVRDTRMSHDKSPYKTYQGAYLDLLPCLGLWVHLDRDGLYASGRWYPYAGAEVT
+RYRAAVEEEDGGAELAAITGRLAEQGFVLGGDRLRSRPRGVPADHPRLDLLRHRKIDAGR
+RQGPAAGLHTARAGEFVRETWLLVRPLLDWMAARELTPKPRERGVDEPS
+&gt;fig|6666666.279404.peg.4073 Serine hydroxymethyltransferase (EC 2.1.2.1)
+MSLTLPAPVTDPLDEDGLGVGAPQAPAPDLVDFAAHANTRLRERDSVLYDLLARESARQR
+DTLMMVAASSVADPSVLACEGSALGNLTAEGYPGNRYHAGCGVADEIERLAIERACAAFG
+AQDAIVQPHSGSSANLAVITALLSPGDCLLGLDLDCGGHLTHGSPASVTGRYYRAHGYRV
+TPEGLLDYDQIRELALEHRPKLIVCGASAYPRSIDFARFREIADEANAYLLADISHIAGL
+VAAGLHQSPVDHAHVTTTSTYKQLYGPRGGLILLGREARRAGPERGTLAATLRRAVFPFT
+QGTPDLASVAAKARALDFVASPDFAEVAKRLADGAQAIAERLLDRGFRLVTGGTDTHMVL
+LDLRGTGVTGDVAEEALESCGIVVNRNRVPGDTTGVRVTGGLRLGTNTLAARGMDRTVAA
+ECADLVADVLTALAATGGVLPDALRDRVRTRVCELCAAHPLPGYLT
+&gt;fig|6666666.279404.peg.4074 Siderophore biosynthesis non-ribosomal peptide synthetase modules
+MTELLPARADSAASFPMTETQQALMIGRGEAVEMGGIGCYGYFEWERPGLDPERFAAAWR
+TVVARHDMLRAIGGTDGTQWVPSDPLPFDIPVVDLRHLSADAAREHLAALREEMSHVVFP
+VGSWPLFDLRIFRLGGPENLGRVHLGIDLQVLDASSAFQVLFPELVDLYEDPDADLPEPG
+ISFAEYARWRADALPHTEAFRAARDYWVQRVPTLPPAPSLPTGGSGGDTGEVRFDRREHR
+LSPAGWQRFQERARGAGLTPSVLLTAAFAEVVRAWAEESDFTINYPVFQRPAVHPDITGV
+LGDFTNAVMLAADGSGATFLDRAHALRDQLARDVEHGSFNGVRVLRELTRLHGVGAQAGM
+PVVVTSLLDYPVRRPVTDLGHEVYSISQTPQVTLDVQLRELAGELRVIWDFVDGAFAPGF
+VDAAFGVYVDLLTRLTEDPESLHTARFDLIPPAERELRRRVNDTAGQIPYTTLHELFARQ
+AGLTPDAEAVVDASGRRLSYAELATYAWRIGRTLREHGAAPGELVAVVMEKGWEQYAAVY
+GILASGAAYLPLDASVPPERLRRLLAEAKVDRILTQSSLESRISWPPTARRYRVDKDFET
+GTATRPDTAQTPADLAYTIFTSGSTGEPKGVMVDHIGVVNLIRDVAERFEVGAADRLLAI
+SGLHFDASIYDVFGVLTQGGTVVVPPPFEHAEPDVWADLVQAEQVTLWNSVPVLMELLVG
+EAEVRERRGGGRPLESLRLSVLSGDWIPLTLPDRLRAQSPRIQVVGSGGPTETICWSLFQ
+PIGEVDPAWTSIPYGKPITNQRYYIVDAAAYERPLGVVGEMAVASDVGLALGYWNDAGRT
+ASRFVRLPETGERAYLTGDLGRYLPDGSIEILGRDDFQVKIQGHRIELGEIEAVLRQDDE
+VEAAVVVAPASAHGVRRLHAFVVAAAGSGAGAGDRVLERLAAQLPGYMVPAALTVLDELP
+LTRNGKVDRLLLASSAGRQQSADDAAVREGGDGPGSALELVLCAAVADILGLDGVAPGDN
+FFTLGGDSLSGTRLAGLLGELLGVPVPVKTVFQNPVVSDLAGKIAADEQHGAEAVAAAEA
+FGELEADETDTADAAG
+&gt;fig|6666666.279404.peg.4075 putative regulatory protein (AfsR-like protein)
+MLGPVEVRRDGHRVAFSGAKLHTVLAALLLAREEVVSDDRLCRLLWGWAPPATVSAQLYT
+YISRLRKILGDDVVIDRRPPGYAMSIGNASVDLNEFEKLALGGREALIKEDFESAGELLR
+DALARWNGQPFANATEYLADAEAPRLSEARAVTLEHRIAADLALGRHEQITGELTGLVSE
+FPLRERIRCQLMTALCRSGRQADAIHLYHHGRAVLADELGVNPGEELQATYRALLDGTLD
+RRPASVPAVRAQARPRVSGPAAGAPAMLPPDTVDFTGRGPELDLVCRALAPDGQGSGRPR
+RVLVTGMAGLGKTALAVHAAHRCQRHFPDGQLYADLRAADGTPRHPARVLRRLLRALGPM
+DDVPAADDQDQLVRLYRERTRGRQLLIVLDNASGAAQLGPLLPNTPEPAVLVTGRTALPT
+VAGAHTVALAPLEPRDSLELLAAAAGPARVAAAPCAASAIVEHCAGLPLALRIVGTRIAA
+RPHCTPDRLAHRLADPLTRLRELHSGDLDVHTSLLPSWRALDPEVRAVFPALAALGHGPG
+PRPFPAAEAATALDLPEAEAERLLEALADAALLEVSGADERGQPCYLFHPLVRLFALSLE
+EGRAPLPGGPAGRAGHNRRLTHRP
+&gt;fig|6666666.279404.peg.4076 hypothetical protein
+MRSTRTAKTTAACLVVLAGMFVGTGAATAATAQPSAGVQADDMPWGVVKPVHPSYPGSAG
+TNGDMPWG
+&gt;fig|6666666.279404.peg.4077 putative regulatory protein
+MGPLLVQADDGPLRINGRRQATVLAMLVLYADRVVSVDTLVDAVWPDSPPATARNQIAIC
+VATLRKTFKQAGVTDLLITSPPGYLLAKGEHRVDVQEFLERADQGRDAARHGRTEEACTL
+FEEALSIWRGSALDETPGSRLEAEATRLEQMRLTLIEERAGLMLQLGRHRALIGELTDLV
+ARHPLREQCREHLMLALYRSGQRAEALDVFLHGRRLLTEQLGIEPGPGLRQLHELILRDS
+PELTRPPAVLTPAPAAVHTIPAQLPAGVMAFTGRQHEMASLDRLLKEPYNPHTPALATIV
+GVGGVGKTALAVHWASQVADQFPDGQLFADLRGYDEEQAPVSPAAVLDRFLRALGIAAPQ
+VPADPDERASLLRSLLSTRKTLIVLDNVRSFHQLRPLLPGGGRSVVLATSRENLGDLTGD
+YTALSIRLRMLEPTEATALLIKLAGADRFGSDPVAVEQLGALCDCLPLALRIAGARLAAK
+PNLSVRSLVERLRDHRSRLDVLSPGEGGVRAGFRLTYRDLPPEAARMYRRLGLLRTADFA
+AWAGAAVLDTSVWHAEELIDHLVDAQLLEVAEAAPGRAARYRFQDLLRLFARERAEADEP
+EEEADAALERAFGAWLWLAEEAHRRIDGREFPVGRPAAPAPGFLGEIADELLGSPMDWFE
+SERTAVTDVVAQAAETGRAGHAWMLTESAVPHFETKNYLEDWQRSAEQALASARRAGDEP
+GEATMLRLLGSLAIYQRRYEQAEGWTMAALRLLRTTGDLGGAALAQRNLAMCARFQGDWE
+RALEYCEAALSGFHDSGDIGNEAHLLGFQAQIELDRGNVGGALPLAEQAVALSRRTGSVR
+AEAQSVYRLAEVRLRAGDLGEAAEAFGAVLRLTRGEGDRVGEAHALRGLGQTRWSQGLLQ
+AAGETLQQALEITDELADRFLYARVETDLGCVDALGGRCAEAAERFRRACAAFGEVGAQP
+WRVQAGRLLTAVQGAGGEPGGGGPGGLPHRSFTPEELTALLAHPAN
+&gt;fig|6666666.279404.peg.4078 Transcriptional regulator, MarR family
+MNGRFTAAVDRLALSSGLSAARWQVLSAVTEESLSVSEVARRVGTTRQSVQRIADLLVRQ
+GLAAYLDNPAHRRAKLLAATERGAAAKGEIDSCLDGLARHLCESLGGEEEVHRTAEMLRG
+LSGVLASVGAGDSP
+&gt;fig|6666666.279404.peg.4079 hypothetical protein
+MNRPFNRKTATAARLNASASPDSAVRVNAGPLPYVFRVAAR
+&gt;fig|6666666.279404.peg.4080 FIG00761799: membrane protein
+MKRMFVAPDPGRLRLRTSARAVIGVAAAVALAELCGLSLTASITGGLAALLALFTVTDAT
+VRRQTVTTALLPAAGFPVLALATALHGVTPLRDAAFVLVVFCGVYARRWGPRGHALGIFA
+FMNFFITQFLHALPAQLPELYAAVGLALGAAAAVRFLLWPIERRTPPPAAPAPLPGSGLA
+RHTTRQALQATVACAVALAVGQVLSEDRWYWAVGTAWWIFVNTASRGETLVRGFRRVLGT
+VVGVAAGVLIAIPLDGAPLPTALLVAACVFGIFYTAAVSYSWMILAVTLMAGLLYGLLGV
+LDPGLLVLRLEETAVGAVCAALAVVLVLPVTTHATNDAWIQRALHCVHAATAQATARLAG
+SPTADPAPHAAELETLLARVRMALAPLVHPLSPFRARKARAGQVIALLDDCAREVRGLVT
+VAADPDAGHDARLAAACWRVEAAVQALTAGERELEAPAATGATAPPAATTEPALAHLQGL
+ERALTELATPLGSDPKAPFVISA</pre></article><article class="fasta-block"><h3>Streptomyces virginiae LGUV01<span class="dim"> · 16 genes</span></h3><button class="copy" type="button" data-copy="fasta-6">Copy FASTA</button><pre class="fasta" id="fasta-6">&gt;fig|6666666.279409.peg.4329 Superfamily I DNA and RNA helicases
+MSTEEFRKEQQFVTDLYTRLDGLRDQAERAVEGALRDVGTGFQARLERDVLVAEQSGLLS
+ALNAGENGLCFGRLEFSDGRDHHIGRLGIRADDADRTPLVLDWRAEVARPFYLATGHTPM
+GLRRRRHISSRGRVVTALHDEILDLTDAERTGHEGADADAVLLAALDAARTGRMHDIVRT
+IQAEQDRIIRSTHRGVLVVEGGPGTGKTAVALHRAAYLLYAHRELLAKRGVLIVGPGPAF
+LGYIGGVLPALGETGVLLATPGELFPGVHATAADRPGAAAVKGRASMAEVLARVVADRQR
+LPETVPADTGEEYDTVPEPALEIDHEEYGTLLLDRTMAYGARDRARATGLPHNQARPSFA
+FPIIDALTAQLADRLGADPYGGPNLLGPDDVAQLGKEIATSAAVHAAIDSLWPSLTPERL
+IGDFLADPTHLPAHEADLIRRAPSARPDWTPADVPLLDEAAELLGEDDSARRAAEERDRQ
+RRIAYAQGVLDLSEGSQSYEFEDEENEFLAAHDIIDAERMAERHEEADHRSTAERAAVDR
+TWAFGHVIVDEAQELSAMAWRLLMRRCPTRSMTLVGDPAQTADEAGCGSWQRILAPYVGE
+RWELVRLGVNYRTPAEIMEVAAAVLRTRDPGFEPPRSVRSTGVRPWALAADDLAGATREA
+VARELPAEGRLAVIAPRARHAALAAVLPEVRAGDEPDLTREVVLLDPRQAKGLEFDTVIV
+VEPDELRPSDLYVALTRATQALGVVHTAGRLPAGLADARGELLRR
+&gt;fig|6666666.279409.peg.4330 FIG00761799: membrane protein
+MAPDPGRMRLRNSARAVIGVAAAVALAEVCGLSLTASITGGLAALLALFTVLDADVRAQR
+LTTALLPVAGFPVLALATTLHGIPLARDAAFLAVVFAGVYARRFGPRGHALGIFGFMMFF
+VTQFLHAVPGQLPELYAAVGLALVASGAVRFLLWPIERRTPPAAAPPGLPGTGLARPTTR
+QAFQATAACAFALGIGQALSDDRWYWAVGTSWWIFVNTASRGETLVRGFRRVLGTVVGIA
+AGLLIAVPLHGAPVPTAALVAVCVFGIFYTAAPSYSWMMFFVTVMAGLLYGLLGVLHPGL
+LLLRFQETAIGAIGAALAVVLILPVTTHAANDAWIQRALHCVRASTAAALERLAGDPDAD
+PAPHAAELELLLARVRMALAPLVHPLSPLRARKARARQVLALLDDCARDVRGLVVVAADP
+QASHDARLAAACWRVEAAVEALTAPHGTPGPATVPHPRPAAAEPALAHLHGLEHTLVALA
+TPLRTDPRAPLVISA
+&gt;fig|6666666.279409.peg.4331 Transcriptional regulator, MarR family
+MTRKGESGEAEAFSRAAVAVFRLNGRFTAALDRLALVFGLSAARWQILSTVTGESLSVSE
+VARRVGTTRQSVQRIADLLVRQGLAVYLDNPAHRRAKLLTATEQGVAAKREIDSCLAELA
+RQLCEHLGGEDEVHRTAEVLRGLSGALSSIGSGNSA
+&gt;fig|6666666.279409.peg.4332 putative regulatory protein
+MLGPLVVQTDDGPLRINGRRQATVLAMLVLYADRIVSVDTLVDAVWPESPPATARNQIAI
+CMATLRKTFKQAGVTDLLITSPPGYLLAKGEHRIDVQEFMERAEQGRDAARHGRTEEACT
+HFEEALSIWRGSALDEPSGSRLEAETTRLEQMRLALVEERAGLMLQLGRHRALTGELTEL
+VARHPLREQCREHLMLALYRSGQRAEALEVFLQGRRLLTEQLGIEPGPGLRQLHDLILRD
+SPELTRPPAVAAPAPAALNTIPAQLPADVMAFTGRQREMTSLDRLLKEPYNPHTPALATI
+VGVGGVGKTALAVHWASQVADQFPDGQLFADLRGYDEEHAPVSPAAVLDRFLRALGIGAP
+QIPPDADERASLFRSLLSTRKTLIVLDNVRSFHQLRPLLPGGGRSVVLATSRESLGDLTG
+DYTALTIRLRMLEPTEATALLIKLAGADRFGSDPVAVEQLGALCDCLPLALRIAGARLAA
+KPGLSVRSLVARLRDHRSRLDVLSPGEGGVRAGFRLTYRDLAPEAARMYRRLGLLRTADF
+AAWAGAAVLDTDVWHAEELIDHLVDAQLLEVADAEPGRVTRYRFQDLLRLFARERAESDE
+PEGETDAALDRAFAAWVWLAEEAHRRIDGREFPVGRDPAPAPHFLVEPADELLAAPMDWF
+ESERTAVADLVGHAAETGRARYAWTLTESTVPHFETKNYLEDWQRCAELALASARRTGDQ
+PGEATMLRLLGSLAIYQRRYEQAEGWNMAALRLLRNTGDVGGAALAQRNLAMCARFQGDW
+ERALEFCEAALTGFHASGDIGNEAHLLGFQAQIELDRGNMGGALPLAERAVALSRRTGSV
+RAEAQSVYRLAEVRLRAGDLGEAAEAFDAVLRLTRGEGDRVGEAHALRGLGQTQWSQGLP
+SAAGGTLQQALEITEELADRFLYARVETDLGCVEAIGGRLTQAAERFRRARAAFGEVGAQ
+PWRAQAARLLAAVQSAAGEPGGGSRPVAGGAVGSGEPPHRSFTAAELTVLLTRPED
+&gt;fig|6666666.279409.peg.4333 hypothetical protein
+MRSTRTAKTANTKTAAACLVVLAGVFVGTGGTSAVLTDTRVTTQADDMPWGIVQPVVPPQ
+PGTPGTNGDMPWG
+&gt;fig|6666666.279409.peg.4334 regulatory protein
+MLGPVEVRRDGRRVAFSGAKLHTVLAALLVAREEVISDERLCRLLWGWAPPATVSAQLYT
+YVSRLRKILGDDVLIDRRPPGYAMSIGNATLDLTEFEKLALSGREALIAEDFEKAGELLR
+GALARWNGQPFANATEYLADAEAPRLTEARAVTLEHRIAADLALGRHEQLTGELTGLVAE
+FPLRERIRCQLMTALCRSGRQADAIHLYHHGRAVLADELGVNPGEELRATYRALLEGTLD
+RQPRPAAVVVSGGRREAPERTAGAPAMLPPDTVDFTGREPELELLCRALAPDGQGSGRPR
+RVLVTGMAGLGKTALAVHAAHRCQRHFPDGQLYADLRAPDGTPRHPTRVLRRLLRALGPA
+EELPATEDQDQLVRLYRERTRGRQLLIVLDNASGAAQLGPLLPNTPEPAVLVTGRTALPT
+VAGAHTVALAPLAPRDSLELLSAAAGPARVAAAPGAASAIVEHCAGLPLALRIVGTRIAA
+RPHSTPDRLARRLADPVTRLRELHSGDLDVHTSLLPSWRALEPGVRAVFPALAALGPQPF
+PAADAAMALGLPEAEAERLLEALADAALLEVSGADEWGQPCYLFHPLVRLFALSLAEGAA
+PDCAPAARTEHNRRLTHRP
+&gt;fig|6666666.279409.peg.4335 Siderophore biosynthesis non-ribosomal peptide synthetase modules
+MTELLPARADSAASFPMTETQQALMIGRGEAVELGGIGCYGYFEWERPDLDPERFAAAWR
+KVVARHDMLRAIGRTDGTQWVPADPLPFSIPVEDLRGLSEDAAGERLAALRDEMSHVVFP
+VGSWPLFDLRIIRLGGPQDLGRVHLGIDLQVLDASSAFQVLFPELVDLYENPDAELPEPG
+IGFAEYARWRADALPHTEAFRTARDYWVERLPTLPPAPSLPTGGAGDAGREVRFDRREHR
+LSPADWQLFSARAHEAGLTPSVLLTAAFAEVVRCWAEESDFTINYPIFQRPAVHPDITGV
+LGDFTNAVMLAADGSGATFLDRAHALRDQLARDAEHGAFNGVRVLRELTRLHGVGAQAGM
+PVVVTSLLDYPVRRPVTDLGREVYSISQTPQVSLDVQLRELAGELRVIWDFVDGAFAPGF
+VDAAFGVYVDLLERITRDPESLHARRFDLIPAAERTLRREVNDTAGQIPYTTLHELFARQ
+AELTPGAEAVVDATGRRLSYAELASYAWRIGHTLREHGAAPGELVAVVMEKGWEQYAAVY
+GILASGAAYLPLDPSVPAERLRRLLAEAKVDRILTQSRLDSRISWPPTARRYRVDKDFES
+GTDTRPGTAQTPADLAYTIFTSGSTGEPKGVMVDHIGVVNLIRDVAERFEVGARDRLLAI
+SGLHFDASIYDVFGVLTQGGTVVLPPPFEHAEPDVWADLVRAEQVTLWNSVPVLMELLVG
+EAEVRERRGGGRPLESLRLSVLSGDWIPLTLPDRLRAQSPRIQVVGSGGPTETICWSLFQ
+PIGEVDPSWTSIPYGRPITNQRYYIVDPAGYERPLGVVGEMAVASDVGLALGYWNDAERT
+ANRFVHLPESGERAYLTGDLGRYLPDGSIEILGRDDFQVKIQGHRIELGEIEAVLRQDPE
+VEAAVVVAPASAHGVRRLHAFVVAAADAAGPVLERLAAQLPGSMVPAALTVLEELPLTRN
+GKVDRLLLASSAGRQQSADEEAVREAGDGPGSALELVLGAAVADILGLDAVAPGDNFFSL
+GGDSLSGTRLAGLLKELLGVPVPVKTVFQNPLLSELAEKIAADEQHGAEAVAAAEAFGEL
+EADGTEGPDAPDADVDADADAVRNSKVSTDDSERGQS
+&gt;fig|6666666.279409.peg.4336 Serine hydroxymethyltransferase (EC 2.1.2.1)
+MSLTLPAPVTEPELPAAPGTGPAPDPDLVDFAGHATTRLRERDATLYALLARESARQRDT
+LMMVAASSVADPSVLACEGSTLGNLTAEGFPGNRYHAGCGVADEIERLAIDRACAAFGAQ
+DAIVQPHSGSSANLAVITALLGPGDSLLGLDLDCGGHLTHGSPASVTGRYYRAHGYRVTP
+EGLLDYDQIRELALEHRPKLIVCGASAYPRSIDFARFREIADEANAYLLADISHIAGLVA
+AGLHQSPVDHAHVTTTSTYKQLYGPRGGLILLGRDARKAGPERGTLAATLRRAVFPFTQG
+TPDLASVAAKARALDFVASPDFAELAKRLADGAQAIAERLSDRGFRLVTGGTDTHMVLLD
+LRGSGVTGDIAEQALESCGIVVNRNRVPGDTTPVRVTGGLRLGTNTLAARGMDHAVAAEC
+ADLVADVLVALRAQGGVLPDALRDRVRTRVSELCAAHPLPGYLP
+&gt;fig|6666666.279409.peg.4337 hypothetical protein
+MTFSGFPPSALRLYEDLAGDNSKEAWRLRHRERYERDVRAPMDELAAELSTYFTESGFRA
+STGSGGVQVLGPVRDTRMSRDKSPYKTYQGAYLDLLPCLGLWVHLDRHGLYASGRWYPYA
+GAEVARYRAAVEQEDGGAELAAIAGRLEDQGFVLGGDRLRSRPRGVPADHPRLGLLRHRK
+IDAGRRYGPDAGLHTARAGELVRETWQAVRPLLDWMAARALTPQPRERGVDVPS
+&gt;fig|6666666.279409.peg.4338 Low-specificity L-threonine aldolase (EC 4.1.2.48)
+MTIGSSDTADLRSDTVTRPGPGMRAAMAAAEVGDDLFGEDPTVRALEDRLAGMFGFSGAL
+FTPSGVMANQIALQLLVGPGEELVCDAEAHVLAHEEASPARYGGIQTRTVSAERGVITAE
+LLAGVVRRGNPYTLGTRAVEVEQTHTRAGGTVHPLGTLRAVRELTAGAGLAVHMDGARIW
+NAMAATGTAAREYGETADSLSVCLSKGLGAPVGSVLLLPVEQLSRARKLRHGLGGGMRQS
+GILAAAGLYALDHHVERIAEDHAHAALLAAGLRDAGFTVRPPETNIVIVEVARADEVVVR
+AAQEGVLVTAPGPETVRLVTHLDAGHKACRRALDVLAAVMTDVVTGVRNTAPAGHL
+&gt;fig|6666666.279409.peg.4339 GCN5-related N-acetyltransferase
+MSLEVRPATADLWDDIQQVLQPKKSAHTCWCMAWRLSTGDYGRLSADERGEHLRGLMEKA
+DPPPGVLGFLDGEVAGWCNVAPRRQLDRLTSSKTITPVDDLPVWSVTCFVVRKEYRGKGV
+ASGLLEGAVEHARANGAPAVEGYPVDPEGGRVNPTLAYVGTMDMFERAGFRRVHRTEAKS
+DKRHRWVMRRDLV
+&gt;fig|6666666.279409.peg.4340 Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)
+MTTQAVGGNGTGGGRGAPAVPERWREREDEDSLFRQLRLTVRQGLEVDGDTPAGAWEALT
+QVGAWEFALPIGQDGLDLGQAVIAMVCEEAGNAMQPVPLTDTLLALDLVAGLGPLAPGAT
+DSLLDRVRTGELEIAVPGRLPDPRGTVPPGITWKPDGDTGAVVLTGVGGPFAAGVGPGAL
+LVLAGGPDGPCVALVGLPTGGVEVRPLRDHGGGAVASAVFDEVRLPAEAVLLRGLAAEQA
+LARVGLRAAVHQASLLAGITAAALTAVVSRIRGRQQFGQALVKHQGPRLRVAGLLARLDA
+VRWAVGDAARDLDEDRLTVGEAAGLIALTAETTLDVTRDAVHLHGASGLVRDGLVAGCYR
+RAAWEAMRCGRPAHLWDTAAHTP
+&gt;fig|6666666.279409.peg.4341 putative acyl-CoA dehydrogenase
+MLTTEFYRAPADCGLVRSGADVPRTPMRALREDIHDILVSAPVAEARRTRDPRPIHRALG
+EQGLLAPQWPEEYGGRGISQVAAAVLVEELAMHDVPDLLHTLTVQIVGSTLLNVASAAMK
+ARHLPGFAAGTAFGCVLFSEPQAGSDLNILSTRAVSDGRGGYKLYGTKVHSLFARLADYG
+LCLARGEDDAFSLFLVPLAQPGVTIRQIPGMGDDAFHEVTLDGVAVTADDVVGETGQGWA
+IVVKTLAFERTGLDYYVKALRWYRAAVERLEAHTDRLEAGQHDQIGLAKLNARLLAAGTL
+VRRVLTRLDRGELNEDEAAAAKWYTTELAAEVAWWAAELDGDRSMTLDDPEVDGVAHPLD
+AALREAPGMRISGGTAEMMLETLARLRLDSGAEVRP
+&gt;fig|6666666.279409.peg.4342 Non-ribosomal peptide synthetase
+MADPAGFEGALAALPEAKRELARLMLAARQPVPAHPAPRSGAGPVPPTALQSRLWRRERT
+HPAVATGSHALRLTGPLDPQRLVAALTGVLRRHEALRTRIGVSTSGQPRLHVDGEPVLRL
+TRADLSGFTPQAAAERVALQSTESASTVLDLESGRTNAFRLLRLAPDEHVLILASHLAVF
+DGWSSGVFLTDLAAGYREGPAGPGAPAPPALQFPDYADWQHRWLAGPDGSAELARRRAVF
+AADPPAPRAPGGFERGHVPVRLARGPVGAGLELGAAEGATPFMTLLAALAVVLARREGRT
+SLVIGTPAAGRFAGALEGAVGQFTTVVPIRLDLTGGPTFRELLHRTRAAVADALAHQRLP
+VDVLFGAGTPPPYNVLFALHNYPAVPLDLPGIEVGQLPGPPARHLELYSPDPAAALACIG
+LVERDGEIGGTAEYNRHAATPEDVRALLTGIEDVLDRATAAPASPLTT
+&gt;fig|6666666.279409.peg.4343 Siderophore biosynthesis non-ribosomal peptide synthetase modules
+MSDLAERLGRLPQGQRSRLLGRMRNQMTAGVGRRIELKRADHGPRSRSSFQQEQMWFVDK
+LGAGKARNNIALAIGLGGPLDRAALHEALNAVVARHQVLHSKLVEIDGVPWQEPVPSFVL
+GVQSTDLSGSEDADRELAELTATCAAAPFDLAAAPPVRAHLVRLAADRHVLLWVVHHIAW
+DPGSTRIFTEELTASYAAAAAGQRPESPRLAVEYADFAAWQRAKLENDEHGRALAGKWRQ
+ILAGAVATEVLPDHPRGPETRGDGRGLKLTLDQKLLDRLTELADANNTTVFTTLLAAFNA
+LLRHWTRTEDVVVGTASASRPHPDLEQVIGCFVQMITLRTEVTDRLTFRELVTRTAASVM
+DSFTNSELPFEQVVEAVRPVRDPLRHPLFQIEFTSLGRWGTHRAQAADVEFTMDQLHDGA
+AKFDMSFLVGENDGLELSLEYNTSLYRHGTAGALLAAFRQVLEQVAENPDLQVGDISLVE
+EPAASRHARELSRGGPVDEAAWTTTLDRAFRERATIHPDAEAVRHGSTRLDYAALDRWSE
+AIAHRLRDRGVRHGDPVAVCVARGPAAVAGVLGVLKAGAHYIPVDPAAPAERTRTVLADA
+KVRHALVDESAQLPVPLELVTTGTAAPVREVPSLAPTSHPGDLAYVLYTSGSSGTPKGVM
+IEHRSVTHFSRTIAKAYEIRAEDRVLQFAPLTFDVSVFEIFTTLLAGGSLVIATDDERRD
+PALLQARMREDAVTVAELPPALLPLLDQAALPDLRLVSVGGEAFPGRLVAEWTAGERRFV
+NGYGPTEATVAVTLMDCTGSYDRNPPIGRPMPGHQAFVLDERLRPVPPGVPGELCVAGPG
+VARGYLGRPELTADRFADNPYADGPETERLYRTGDLVRWLPGGNLDFLGRTDRQLKVRGH
+RIEPGEVESVLTGHPSVQQAVVVAQPAAGGERMLTAYVTVEQVGSYASEVADAEGLRAYA
+AGRLPGYMVPVVVVLDELPLTPHGKVDTAALPQPAELSAEGGTAPRDAIEEQICRDILTP
+LLEWQNPDVEGDFFALGGSSLQATIVVSRVRALFGIDIALADFFGRPTVSGLAELVRTAK
+AEAAGEQDRLLAVFEQIENMSDDEAAALLGSLQQPDGS
+&gt;fig|6666666.279409.peg.4344 thioesterase
+MLGAAHVAPDDDFFALGGDSFAAVRAVRAVATALPDGGAAALRVVDLFSNPTPAGLAARA
+AELAGPGTGAGGGAQHHRLLHRLTPERPAGTTALTLVCFPHGGGDAIAYQPLAAQLPPHI
+ELLAVSPPGHDPLRPGPMLPVPEFAERAAEEIARTVRGPYAVYGHCAGVVTALETTRVLE
+RLGQRPIALDLAAALPEEDPAYALEMERVSGDDDLVAYLTTMDGFDGVLDDSDLTAVLRM
+VRHDMTEAARFFARTPDGFDLPLTTPLTCIIGDADDATEGYEDGYRAWGRYAADVRLAVI
+PGGRHYFAKHLPDRLAALLADLHRNGGTHV</pre></article><article class="fasta-block"><h3>Salinispora pacifica CNT003 AZWE01<span class="dim"> · 13 genes</span></h3><button class="copy" type="button" data-copy="fasta-7">Copy FASTA</button><pre class="fasta" id="fasta-7">&gt;fig|6666666.279425.peg.3622 FIG006220: Hypothetical MbtH-like protein
+MPLTYQVLVNHEEQYGLYPATHELPDGWRPTGFSGSEDECAAHVDAHWTDTRPLSTRRAD
+AGVRDV
+&gt;fig|6666666.279425.peg.3623 putative cytochrome P450 hydroxylase
+MHIDLLDPAPFGRNDFWSTFTWLRTHSPVHWHPEPGGDGFWALSKHRDIMKVYADSDTFS
+SGQGMRLGSDPAAVAAVSQRMLIVSDVPHHTRLKRALALAFGPQQMPRLKTLVEEVVYEL
+LAESTEHDELDFIDLAKQLPNRVVCVMMGIPRADWSWIGALTTDAFDSPDDSVRSKAHSE
+IFLYFIELLRERRARSGDDLISQIAHETLVDEGDGVERPLSDEEIVFNCNGVLSGANETT
+RYSAAGAVHMFAEHPEQWELLRTRGQDGIATAAEEILRWTTPGVHALRTATRDTEINGTP
+IAKGDRVTLWNVSANRDEDVFTDPHAFRVDRRPNRHVAFGHGRHLCLGARLARFELQALL
+TGLLAHVDGFELTGPAVFNSSNFTWGIKSLPVRLLRSRSFAPAERAAL
+&gt;fig|6666666.279425.peg.3624 non-ribosomal peptide synthase/polyketide synthase
+MTTALVDFNRTDTQFPQDTYHELLAAQAARTPKAPALVQGGRSWTYAELESATNRLAHAL
+LSRGAGPGERIGLCYPRGADYVIGSLAILKTGSAIVALDPVNPDDRLAAMIGDAVPLLVL
+APVELAPRIPEGVTRAEVGTAGRGHVDTPTGVSTGPDTISHLIYTSGSTGSPKAVLERHS
+ALTNLVHWTRRAYGVEPGDRASWMSTPGFAVQIMEWLAYLPAGAAIHIPEAGEAQTPEQI
+RDWLVRERITHTMLVAALAEPVWGLAWPGDSALRILVTTAERVHSWPLTDTPFRVVMTYG
+TTETTNVLTCLDLGVGIDFTSQATPAEVRATRQVPVGVPIANLRVHLLDDDDHPVADGEV
+GRLHVSGAGVAAGYHGMPELTTAKFRPNIVAGDPHPVLYDTGDLARRRPDGAVELLGRSD
+AQVKIRGFRVELGEVETHVARIDGIAEAVVVTQERDTGGTRLIAYVSALDGMAPDAGTLR
+AKLARTLPYYMVPATVVALPALPRLPNGKVDRRSLPKPPEIRDGVSAGYEAPTGEVEDSL
+VRLWNEAFHTEGIGIHDNFFELGGHSLLAFQLIDGIRRRYTVELSLSDLSSYPTVAKLAT
+LITTERTGGRHEFGGLPAIVPDPEHRFNPFPLTESQQALWIGRGGLVDLGNVGCHGYFEW
+ESVRLDIPRFKRAWHRLVERHDALRTRVRPDGTQQVYEEIPAYDIPVTDFSGLDAATREA
+ELAALREELSHQVLDADSWPLFDVLISLLGDGRARIHICLDFLVADAWSYFQVLVPDLVT
+YYTEPDVELAPLELTFRDYVLAVGDSMRNSELYQRSEWYWRDRLATLPPPPELPERPAEA
+PELPMRFARRSHIVDAALWERIQQRAHAREVTPSGVLAAAYAEVLGRAAGQARFTINFPL
+FNRLPLHPQVNGLLADTTTTLLLAVEQQDSTFAGRAQAVQRRLWADLEHRYFSGVQVLRE
+LTRLRGTLAPAMPIVMTSLAGHPPQYTDTDLGVPVYGISQTPQVSLDFQVFEKAGGLTFN
+WDFLPAVYPDGLIDAMFEEFVGLLDELGDDAAWERLSPPPDDAEALPAVAEERDTGEAWE
+RYWAGVERTGRGGDVIWDADSGAEFHWLLGQAERHFNPALPVVDLGCGNGRYSRELAPHY
+PRVVGVDVSASAIEHARREARGLRLGNLDYLAIDMTDAEQAAALGQGPYNIFVRGVFHVL
+DSAARARLATVARQLLGPDGTLIVHEPDYSSNSFGYLGFVGGKRGRAEDLVAPLEAAGVR
+HSHRFTRPELTDAFPDSDWEVLEDEAIKLHAVDPESETGALLLPGYYAVLRRRR
+&gt;fig|6666666.279425.peg.3625 hypothetical protein
+MDQATTDRLLRARAQAVGGGAREPDVAAVLDRVLAVQAQDLTAAALGLRARARDLTTADV
+QRATDTERTAQRGWFMRGTLQLVPAADARWLLALFGPVQLTLAKRRCRELGLDAALCERA
+ERLIADAVAAEGPLTRAELTERLTTIGVASKGQSAFHLIRRAALAGRICHGPQRDGDATF
+VLLDDWLPETGPLPFSGDAAVSELARRYRAAHGPATVGDFAHWSGLRIAVCKKAWSAVPE
+AASAPVSQDAEPDVRLLPAYDNYLLAYRSRTLSVPTEHERQVWPGGGQIRPTVLADGWAV
+GTWSGGRRGGEVTVKTFDGNAVRDPAVATALADESADVARFYASSHPVSTSGL
+&gt;fig|6666666.279425.peg.3626 major facilitator superfamily MFS_1
+MALGRHSDFNRLWFGQTVSNFGDKISLLALPTLAVVFLDGGAFEVGVLGALRFLPFLLLA
+PVAGLVADRVSRRTVMIVADLGRFAILGSIPLAFVLGDVTMTHIYIAAAVTGCLTTFFEV
+AYQSWLPQLIGTENLVEGNTKLQVSRSLAEAVGAGAGGALMQILGAARAITADAFTFLVS
+LVALLLIRHRDTRDRTLEKKETAKAEMKEGLRTLFGTPILRSLFTANVVVNLGAAMGDAL
+LIVYAYKVLDLSPGQVGAAFAVMSVFVIVGAVLSEQVSKALTLGRTLVLTAVVLGIGYVL
+VPTGGAVAGFVGLIVVQAVIGFVSPMFDIHVLSLVQGVTPNEQMGRVSGTALSAVYGALS
+LGYFVGGTLGQGIGLTAALAVAGGITAIGGLSLLAGPVSGIREMPGGDTAGDGDPGPDLD
+PRSDSADAPTAEAEERTDGAGRDYTKVSV
+&gt;fig|6666666.279425.peg.3627 Probable non ribosomal peptide synthetase protein
+MSESIAERIAALPKARQALFQALAGRVDGRATTRQEAEPAPRGPSEEAVLSFAQRRLWFI
+DQLQPGSPAYNVPVAIRIRGPLDVPALHAALQQVVDRHEVLRTVYTDRPGATEAVPRPLD
+GFRLPLPVTELPDEAAIRPFYDAEAAAPFDLAGAVPLRARLARIADDDHVLILNLHHIVT
+DGWSVRLLYTELERGYAIRVGAEAEPLTQLALQYADFASWQRRRISDDRLDRLTAFWREE
+LSGVGPVDLPTDRPRPPVFGHEGASRYIDLPSELVGRLREFGRSEGATLYMTLLAGFATT
+LRRWTGQDDIVVGTSVSGRDHPAFTDLIGFFVNTLPLRLRTGGDPDFVELVRATRRTTLQ
+AYAHQELPFDLIVDAVGPPRDPSRPPLTSVMFLLDETPDTAPDLAGLATEPVDFSSRATK
+YDLMISVHDTGIGVRALVEYPTSLFDASTIDRLLTHFLTTLEGAVARPDAPLSALPLLTA
+AERAAALHDWNATRAPFPQDACLHHLFEQHADRRPDAPAVICGGLGGWAVTYRELEERAN
+RLAHWLIEAGAGPDTTVAVCLRKGPSLVTAILAILKAGAAYVPLDPEYPAERLALLLRES
+APPLVVSDSELIGRLPTAPGTTQVLVDTQRADLAERPATRPATPVTARDLAYVIFTSGST
+GTPKGIALEHRGVVNNLLDLNHSYGIGPGDAVLGLSSPSFDMSVYETLGMIAAGGALVLP
+DPAAVKDPAHWAELIMRHGVTVWNSAPALLDLLVDQLEHAEGPRLPGLRTAFLGGDWIPV
+TQPDRIRAFAPDLAFVALGGATEASIHSMEYRVGRVDQNWTKLPYGRPMANQRAYILDPH
+DRLVPVGVPGELHLGGVGLARGYLGRPELTDQTFVHVELEPGYTERLYRTGDLARYGPDG
+VVELLGRTDFRIKLNGLRIEPGEVESALRAQPGVHEAVVVSRHSAGSARLLAYVVPQDGV
+ILEPAALRTALGAVLPPHCIPADVVPLDRLPLSPNGKVDRKALPDPRSEATASSPVAADD
+GNTVQRIAAVWARVLGIPAVGTDDDFFDLGGDSFAAVRAIRAVAEALPQDGAGTLRVVDL
+FSNPTPAMLATRTAELTGRTSNGGSTATHQLLHRLTPQRPVGTTALTLVCFPHGGGDAIA
+YQPLAAQLPSHIELIAVSPPGHDPLNPGPMAPVADFARRAADEIARTVSGPYAVYGHCAG
+VVAALETTRLLERAGQRPVALHLAAALPDEDPEYALEMDRVSSDDDLVTYLTTMDGFDGV
+LDDSDLTAVLRMVRHDMTEAARFFGRTPNGFDIPLATPLTCVFGDADEATDGYEQGYRAW
+GRYATELRLAVLPGGRHYFAKHLPDRLAALLADLHRNGGTHV
+&gt;fig|6666666.279425.peg.3628 non-ribosomal peptide synthetase
+MSDLAERLGRLPQGQRSRLLGRMRNQMTADVGRRTELTRTDHGPRSRASYQQEQMWFVDR
+LGAGRARNNIALAIRLGGLLDRAALHEALNAVIARHQVLHSKLVEVDGVPWQEPTGSFVL
+GIQSTDLSGSTDAERELTELTASCAAAPFDLSAAPPVRAHLVRLADHEHVLLWVVHHIAW
+DPGSTRIFIEELTAGYAAAAAGRQVDRRELPVEYADFAAWQRAKLEQEGHGRALADKWRQ
+LLAGAEATEVIPDHPRNPETRGDGRGLKLNLRQELLDQLNEVADSNNTTVFTTLLAAFNA
+LLRHWARTEDVVVGTASASRPHPDLEDVIGCFVQMITLRTEVTDQVTFRDLVARTASTVM
+EAFTSSELPFEQVVEAVRPARDPLRHPLFQIEFTSLGRWGTHHTEAGGIQFATEQLHDGA
+AKFDMSFLVGENDGLELSLEYNTSLYRHGTAAALLTAFQRVLEQVAENPDLTVGEISLVE
+EPAASRHARELSRGGRVDETAWTTTLDRAFRERATISPDGVAVRHGDTTLDYGALDRWSE
+AIAHRLRDRGVRPGAPVAVCLGRSPAAVAALLGILKAGAHYVPVDLATPAERTRTVLTDA
+QVRHAVIDDTTPELPVPLERIKAGAAAPVREVPSLAPTSTPNDLAYVLYTSGSSGIPKGV
+MIEHRSVTHFSRTIADAYEIDADDRVLHFAPLTFDVSVFEVFATLLAGGSLVIASDDERR
+DPALLQGRLREEAVTVAELPPALLPLLDQAELPALRLVSVGGETFPGKLVAEWTAGDRRF
+VNGYGPTEATVAVTLMDCTGSYDRNPPIGRPMSGHQAFVLDERLRPVPPGVPGELCVAGP
+GVARGYLGRPELTAEHFVDNPYVDGPETQRLYRTGDLVRWLPGGNLDFLGRTDRQLKLRG
+HRIEPGEVEAVLVGHPSVQQAVAVAQPAAGGEKMLVAYVTVEQVGAYASEVADAEGLRAY
+AATRLPGYLVPVVVVLPELPLTPHGKADVTALPLPVEQATEGGTGPRDAIEEQICRDILT
+PLLNWSTPDVEGDFFALGGSSLQATVVVARVRALFGIDIALAEFFSRPTVAGLADLVRTA
+QAEAADEHNRLLAVFEQIENMSDAEAAELLGTLQHPEGA
+&gt;fig|6666666.279425.peg.3629 Non-ribosomal peptide synthetase
+MAAPAEPVGAERLDQALAALPDFKRELARLLLAARSPVPASPASHSSGGAAPATALQHRL
+WRAERTTPAVGTGSHAVRLKGRLDPDRLCAALTGVLRRHEALRSRLVDPGAGDPDGLQLV
+VDDEPCLQLTRTDLSGHSAQARAEAVRGQLAESAGTALDLESACTSWFRLLRLGADEHVL
+VLASHLAVFDGWSSGVFLADLAAGYRDGDTGLAPPELQFTDFADWQRRWLDGPEGTTELA
+ARRAVFVHDPPASRARGYARGHLPVRLAPDLFGAAKAFGAAEGATSFMTLLAALAVVLGR
+WEGRDAVVIGTPTAGRFSGPLEGAVGQFTTVVPIRIELAGAPSFRELLARTRGALAEALS
+HQRLPVDALFGGEPPPYNVLFSVHNYPYVPLDLPGIEVSQLPGPPARHLELYSPDPAATI
+ACVGLVERDGEIGGTAEYNRHATTSDQVCGLLTAMEEVLAEGLRASDSPNLTRHRAWS
+&gt;fig|6666666.279425.peg.3630 Acyl-CoA dehydrogenase, long-chain specific, mitochondrial precursor (EC 1.3.99.13)
+MLTTEFYRAPADCGLVRTGADGPRTAMRTLREEVHDALLSAPVAEARRTRDPRPVHRALG
+EACLLAPQWPKEYGGRGVSQVSAAVLVEELAMHDVPDLLHTLTVQIVGSTLLNVASPKMK
+ARHLPGFAAGTAFGCVLFSEPQAGSDLNILSTRAVGDGNGGYKLHGTKVHSLFARLADYG
+LCLARGEDDAFSLFLVPLSQRGVTIRAIPGIGDDAFHEVTLDGVAVTADDVVGEIGQGWA
+IVVKTLAFERTGLDYYVKALRWYRAAIERLEVHMDRLEAGQHDQIGLAKLNARLLAAGTL
+VRRVLTRLDRGELNEDEAAAAKWYTTELAAEVAWWAAELDGDHSMTLDDPGTHGVAHPLD
+SALREAPGMRISGGTAEMMLETLARLRLDSGAEVRP
+&gt;fig|6666666.279425.peg.3631 Isovaleryl-CoA dehydrogenase (EC 1.3.8.4); Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)
+MPEMPRTTGVTAAEHWRARGDEDALFRQLRVTVRQSLDVDGDTPAGSWEALTQVGAWEFA
+LPIEKDGLDLGQAVSAMVCEEAGNALQSVPLPDTLLALDLLTGPGPAAPEAHDALIDRIR
+TGEYPLAVPGRLPDPRGAVAPGVNWKPDGDSGAVVLTGSGGPFAAGVDAGALLVLASGSD
+GPCVALVTLPTPGVEVRALRDHGGGAVSGAAFDAARVPPEGVLLRGLAAERALARVGLRA
+AVHQASLLAGITAAALTAVVSRLRSRQQFGQALVKHQGPRLRVAGLLARLDAVRWAVGDA
+AGDLDAGRLTQGEAAGLIALTAETALDVTRDAVHLHGASGLVRDGLVAGCYRRAAWEALR
+CGRPAQLWDIAAHTP
+&gt;fig|6666666.279425.peg.3632 GCN5-related N-acetyltransferase
+MTADERGEYLRSLVEAADPPPGVLGYLNGEVAGWCNAAPRKQLDRLAASKTITPVDDLPV
+WSVTCFVVRKGFRGRGVASGLLEGAVEHARASGAPAVEGYPVDPEGGQVNPTLAYVGTME
+MFERAGFRRVRRTEAKSDKRHRWVMRRDLD
+&gt;fig|6666666.279425.peg.3633 Low-specificity L-threonine aldolase (EC 4.1.2.48)
+MTHQPVDLRSDTVTRPTSGMRAAIAAAEVGDDLFGEDSTVRALEERLAAMFGFSGALFVP
+SGVMANQIGLRLLVAPGEEVVCDADAHILAHEEGSPARYGGIQTRTVSTGRGLVSADALA
+GVIRRGNAYTLGTRAVVVEQTHTRAGGTVHPLPTLRAVRRLTKQQGISVHMDGARIWNAL
+AATGIPAAEFGASVADSLSVCLSKGLGAPVGSVLLLNAQHLARARKVRHGLGGGMRQAGI
+LAAAGLHALDHHRDRIVEDHHNAALLAAGLADAGLTVASPETNIVLVTAPDAEGVVTRAA
+RKGVLVTAPDPETVRLVTHLDVGRQACQRAVEVLRTVINIPARGAGDDGRRRPWPSKRTE
+ESEKAV
+&gt;fig|6666666.279425.peg.3634 hypothetical protein
+MDELAAELSDAFAEFAGPDGVRVLGPVRDTRMANDKSPYKTYQGAYLDVLPCLGFWLQLD
+QDGIYVSGRYYPYDTELVRRYREAVDDEDGGAQLAAITAELAGRGFTIGGDRLKSRPRGV
+PADHPRIALLRHRKIDAGRRFPPGPGVHSARAGQLVAESWRHVLPLLDWVRARPGLTPHP
+GPHSVSPAGRSSEPGSWQTGMSAR</pre></article><article class="fasta-block"><h3>Streptomyces lavendulae subsp. lavendulae JOBU01<span class="dim"> · 21 genes</span></h3><button class="copy" type="button" data-copy="fasta-8">Copy FASTA</button><pre class="fasta" id="fasta-8">&gt;fig|6666666.279437.peg.1750 Superfamily I DNA and RNA helicases
+MSTEEFRKEQQFITDLYRRLDDLRDQAEQAVEGALRDVGTGFQARLERDVLVAEQSGLLS
+ALNAGENGLCFGRLEFSDGGDHHIGRIGIRADDTERTPLVLDWRAEVARPFYLATGHTPM
+GLRRRRHISSRGRVVTALHDEILDLTDAERTGHEGADADAVLLAALDAARTGRMHDIVRT
+IQAEQDRVIRSTHRGVLVVEGGPGTGKTAVALHRAAYLLYAHRELLAKRGVLIVGPGPAF
+LGYIGGVLPALGETGVLLSTPGELFPGVHATGTDRPGAAAVKGRASMAGVLARVVADRQR
+LPEHVPADTGEEYDTVPEAALEIDHDDYGTLLLDRTMAHEARDRARATGLPHNQARPAFA
+FRIIDSLTAQLADRLGADPYGGPNLLGPDDVAQLGKEIATSRAVHAAIDSLWPSLTPQRL
+IADFLADPTHLTADEARLIRRAPSARPDWTPADVPLLDEAAELLGEDDSALRAAEERQRQ
+RRIAYAQGVLDVSAGSQSYEFEDEENEYLAAHDIIDAERMAERHEEADHRSTAERAAADR
+TWAFGHVIVDEAQELSEMAWRLLMRRCPTRSMTLVGDPAQTGDEAGCGSWERILSPYVGE
+RWELVRLGVNYRTPAEIMEVAAAVLRMRDPGFEPPRSVRSTGVRPWARAAGDLAGAVAEA
+VERDRPAEGRLAVIAPRERHAALAAVLPGVREGAEPDLTQEVVLLDPRQAKGLEFDTVIV
+VEPAGFGPSDLYVALTRATQNLGVVHSPGRPPAGAAAWGGLLRR
+&gt;fig|6666666.279437.peg.1751 FIG00761799: membrane protein
+MFVAPDPGRLRLRNAARAVIGVGAAVALAEMCGLSLTASITGGLAALLALFTVTDPTARR
+QAVTTALLPAAGFPVLALATALHGVTPLRDAAFVLVVFCGVYARRWGPRGHALGIFAFMN
+FFITQFLHALPAQLPELYAAVGLALAAAAAVRFLLWPIERRTPPPAAPAPLPGRGLARHT
+TRQAFQATAACAVALSVGQVLSEDRWYWAVGTAWWIFVNTASRGETLVRGFRRVLGTVVG
+VAAGVLIAIPLDGAPLPTALLVAVCVFGIFYTAAVSYSWMILAVTLMAGLLYGLLGVLDP
+GLLVLRLEETAVGAACAALAVVLVLPVTTHATNDAWIQRALHCVHAATAQATARLAGSPT
+ADPAPHAAELETLLARVRMALAPLVHPLSPFRARKARAGQVIALLDDCAREVRGLVTVAA
+DPDAGHDARLAAACWRVEAAVQALTAGERELEGPEAAGTAASPAGTAEPALAHLQGLERA
+LTELATPLGSDPKAPFVISA
+&gt;fig|6666666.279437.peg.1752 Transcriptional regulator, MarR family
+MTRTAESGEAEAFSRAAVAVFRLNGRFTAAVDRLALSFGLSAARWQILSTVTDESLSVSE
+VARRVGTTRQSVQRIADLLVRQGLAVYLDNPAHRRAKLLAATERGAAAKREIDSFLAESA
+RHLCESLGGEEEVRRTAEIIRGLSGVLSSLDAGDSP
+&gt;fig|6666666.279437.peg.1753 putative regulatory protein
+MRINGRRQATVLAMLVLYADRVVSVDTLVDAVWPDSPPATARNQIAICVATLRKTFKQAG
+VTDLLITSPPGYLLAKGEHRVDVQEFLERADQGRDAARHGRTEEACTLFEEALSIWRGSA
+LDETPGSRLEAEATRLEQMRLTLIEERAGLMLQLGRHRALTGELTELVARHPLREQCREH
+LMLALYRSGQRAEALDVFLAGRRLLTEQLGIEPGPGLRQLHDLILRDSPELTRPPAVVTP
+APAAVHTIPAQLPAGVMAFTGRQREMASLDRLLKEPYNPHTPALATIVGVGGVGKTALAV
+HWASQVADQFPDGQLFADLRGYDEEQAPVSPAAVLDRFLRALGIAAPQVPADPDERASLL
+RSLLSTRKTLIVLDNVRSFHQLRPLLPGAGRSVVLATSRENLGDLTGDYTALSIRLRMLE
+PTEATALLIKLAGADRFGSDPVAVEQLGALCDCLPLALRIAGARLAAKPNLSVRSLVERL
+RDHRSRLDVLSPGEGGVRAGFRLTYRDLPAEAARMYRRLGLLRTADFAAWAGAAVLDTTV
+WHAEELIDHLVDAQLLEVAEAAPGRAARYRFQDLLRLFARERAESDEPEGETDAALERAF
+GAWLWLAEEAHRRIDGRDFPVGRPAAPAPGFLGELADELLGSPMDWFESERTAVTDVVAQ
+AAETGRAGYAWMLTESAVPHFETKNYLEDWQRSAEQALASARRAGDEPGEATMLRLLGSL
+AIYQRRYEQAEGWNMAALRLLRTTGDLGGAALAQRNLAMCARFQGDWERALEYCEAALSG
+FHASGDIGNEAHLLGFQAQIELDRGNVGGALPLAQEAVALSRRTGSVRAEAQSVYRLAEV
+RLRAGDLGEAAEAFGSVLRLTRGEGDRVGEAHALRGLGQTQWSQGLLQAAGETLRQALEI
+TDELADRFLYARVETDLGCVDALGGRCGEAAERFRRACAGFGEVGAQPWRAQAGRLLAAV
+QDAGGGEAPGGGGPGGLPHRSFTPEELTELLAHPAN
+&gt;fig|6666666.279437.peg.1754 hypothetical protein
+MRSTRTAKTTAACLVVLAGMFVGTGAATALTAPASTSVQADDMPWGVVKPLHPSHPGSAG
+TNGDMPWG
+&gt;fig|6666666.279437.peg.1755 regulatory protein
+MLGPVEVRRDGHRVAFSGAKLHTVLAALLLAREEVVSDERLCRLLWGWAPPATVSAQLYT
+YISRLRKILGAEVMIDRRPPGYAMSIGNATVDLNEFEKLALGGREALIKEDFERAGELLR
+DALARWNGQPFANATEYLADAEAPRLTEARAVTLEHRIAADLALGRHEQITGELTGLVAE
+FPLRERIRCQLMTALCRSGRQADAIHLYHHGRAVLADELGVNPGEELQATYRALLDGTLD
+RWPGSAPAARAGARPRAAGPSAGTPAMLPPDTVDFTGRGPELELVCRALTPDGQGAGRPR
+RVLVTGMAGLGKTALAVHAAHRCQRHFPDGQLYADLRAADGTPRHPARVLRRLLRALGPM
+DDVPVTDDQDQLVRLYRERTRGRQLLIVLDNASGAAQLGPLLPNTPEPAVLVTGRTALPT
+VAGAHTVALAPLEPRDSLELLAAAAGPARVAGAPRAASAIVEHCAGLPLALRIVGTRIAA
+RPHCTPDRLARRLADPVTRLRELHSGDMDVHTSLLPSWRALEPGVRAVFPALAALGPEPF
+PAAEAATALDLPEAEAERLLEALADAALLEVSGADEWGQPCYLFHPLVRLFALSLEEARA
+PRSGDLAGRTEHNRRLTHRP
+&gt;fig|6666666.279437.peg.1756 Siderophore biosynthesis non-ribosomal peptide synthetase modules
+MTELLPARADSAASFPMTETQQALMIGRGEAVEMGGIGCYGYFEWERADLDPERFADAWR
+KVVARHDMLRAIGGTDGTQWVPSDPLPFDIPVVDLTGLSPDAAREHLAALREEMSHVVFP
+VGSWPLFDLRIIRLGGPENLGRVHLGIDLQVLDASSAFQVLFPELVDLYEDPDAELPEPG
+IGFAEYARWRADALPHTEAFRAARDYWVQRVPTLPPAPSLPTGGSAGDTGEVRFDRREHR
+LSPADWRRFTERAHGAGLTPSVLLTAAFAEVVRAWAEESDFTINYPVFQRPPVHPDITGV
+LGDFTNAVMLAADGSGATFLDRAHALRDQLARDVEHGSFNGVRVLRELTRLHGVGAQAGM
+PVVVTSLLDYPVRRPVTDLGREVYSISQTPQVTLDVQLRELAGELRVIWDFVDGAFAPGF
+VDAAFGVYVDLLARLTDDPDSLHTARFDLIPPAERELRRQVNDTSGQIPYTTLHELFARQ
+AELTPDAEAVVDSGRRLSYAELAAYAWRIGHTLREHGAAPGELVAVVMEKGWEQYAAVYG
+ILAAGAAYLPLDASVPPERLRRLLAEAKVDRILTQSSLDSRISWPPTARRYRVDKDFETG
+AATRPDTAQTPADLAYTIFTSGSTGEPKGVMVDHIGVVNLIRDVAERFEVGARDRLLAIS
+GLHFDASIYDVFGVLTQGGTVVVPPPFEHAEPDVWADLVQAERVTLWNSVPVLMELLVGE
+AEVRERRGGGRPLESLRLSVLSGDWIPLTLPDRLRAQSPRIQVVGSGGPTETICWSLFQP
+IGEVDPSWTSIPYGKPITNQRYYIVDGASYERPLGVVGEMAVASDVGLALGYWNDAERTA
+SRFVRLPETGERAYLTGDLGRYLPDGSIEILGRDDFQVKIQGHRIELGEIEAVLRQDAEV
+EAAVVVAPASAHGVRRLHAFVVAGPGSDAGAADRVLERLAAQLPGYMVPAAITALDELPL
+TRNGKVDRLLLASSAGSRQSADDAAVRDAGDGPGSALELVLCAAVADILGLDGVAPGDNF
+FTLGGDSLSGTRLAGLLGELLGVPVPVKTVFQTPVVRELAEKIAADEQHGAEAVAAAEAF
+GELEDDGTDTDGANG
+&gt;fig|6666666.279437.peg.1757 Serine hydroxymethyltransferase (EC 2.1.2.1)
+MSLTLPAPVTAPLDEDGLPDGTPPAPAPDLVDFAAHANTRLRERDSVLYDLLARESARQR
+DTLMMVAASSVADPSVLACEGSALGNLTAEGYPGNRYHAGCGVADEIERLAIERACAAFG
+AQDAIVQPHSGSSANLAVITALLSPGDSLLGLDLDCGGHLTHGSPASVTGRYYRAHGYRV
+TPEGLLDYDQIRELALEHRPKLIVCGASAYPRSIDFARFREIADEANAYLMADISHIAGL
+VAAGLHQSPVDHAHVTTTSTYKQLYGPRGGLILLGRDARRAGPERGTLAATLRRAVFPFT
+QGTPHLASVAAKARALDFVASPDFAEVAKRLADGAQAIAERLLDRGFRLVTGGTDTHMVL
+LDLRGTGVTGDVAEEALESCGIVVNRNRVPGDTTPVRVTGGLRLGTNTLAARGMDRTVAA
+ECADLVADVLVALAAPGGVLPDALRDRVRTRVSELCAAHPLPGYLT
+&gt;fig|6666666.279437.peg.1758 hypothetical protein
+MTFSGFPPSALRLYEDLAADNSKEAWRLRHRERYERDVRAPMDELAAELGTFFEEWAGPG
+GVQVLGPVRDTRMSHDKSPYKTYQGAYLDLLPCLGLWVHLDRDGLYASGRWYPYAGAEVA
+RYRAAVEEEDGGAELALITGRLAQAGFVLGGDRLKSRPRGVSADHPRLDLLRHRKIDAGR
+RYGPAAGLHTARAGELVRDTWLLVRPLLEWMAARELTPKPRDRGVDDPS
+&gt;fig|6666666.279437.peg.1759 Low-specificity L-threonine aldolase (EC 4.1.2.48)
+MSMGVSGIADLRSDTVTRPGPGMRAAMAGAEVGDDLFGEDPTVRALEERLAGLFGFPAAL
+FTPSGVMANQIALQLLVAPGEELVCDAEAHVLAHEEASPARYGGIQTRTVTAERGVITPA
+VLAGVLRRGNAYTLGTRAVEVEQTHTRAGGTVHPLATLRAVRELTSGAGVAVHMDGARIW
+NAMAATGTPAARYGETADSLSVCLSKGLGAPVGSVLLLRSEHLPRARKLRHGLGGGMRQS
+GILAAAGLYALDHHVERIAEDHEHAGLLAAGLRDAGFAVRPPETNIVLVGAPGADEVVAR
+AAQEGVLVTAPDPETVRLVTHLDAGRKACRRALEVLTAVMTDVVAGARESAPAGRS
+&gt;fig|6666666.279437.peg.1760 GCN5-related N-acetyltransferase
+MLQPKKSAHTCWCMAWRLTTGDYGRMTAEERGEHLRTLTEKADPPPGVLGFLDGEVAGWC
+NVAPRRQLDRLTSSKTITPVDDVPVWSVTCFVVRKEFRGKGVASGLLEGAVEHARANGAP
+AVEGYPVDPEGGRVNPTLAYVGTMDMFERAGFRRIQRTEAKSDKRHRWIVRRDLV
+&gt;fig|6666666.279437.peg.1761 Acyl-CoA dehydrogenase, short-chain specific (EC 1.3.8.1)
+MTTHAVNGSGTDGAAGAAPERWREREDEDSLFRQLRLTVRQGLEVDGDTPAGAWEALTQV
+GAWEFALPIDKEGLDLGQAVLAMVCEEAGNAMQPVPLADTLLALDVLSALGPLAPEGTDD
+RLDRVRAGELQLAVPGRLPDPRGAVAPGIAWKPDGDGAGVVLTGTGGPFAAGVGPDALLV
+LASGPDGPCVALVDLPTAGITVRPLRDHGGGAVAGAVFDEARIPAGSVLLRGVAAEHALA
+RVGLRAAVHQASLLAGITAAALTAVVSRIRGRQQFGQALVKHQGPRLRVAGLLARLDAVR
+WAVGDAARDLDEGRLTPGEAAGLIALTAETTLDVTRDAVHLHGASGLVRDGLVAGCYRRA
+AWEALRCGRPAQLWDTAAHTP
+&gt;fig|6666666.279437.peg.1762 putative acyl-CoA dehydrogenase
+MLTTEFYRAPADCGLVRSGAGVPRTPMRALREDIHDILVSAPVAEARRTRDPRPIHRALG
+ERGLLAPQWPEEYGGRGVSQVAAAVLVEELAMHDVPDLLHTLTVQIVGSTLLNVASPQMK
+ARHLPGFADGTSFGCVLFSEPQAGSDLNILSTRAVSDGRGGYKLYGTKVHSLFARFADYG
+LCLARGEDDAFSLFLVPLAQPGVTIRQIPGIGDDAFHEVALDGVAVTADDVVGGIGQGWA
+IVVKTLAFERTGLDYYVKALRWYRAAVERLEAHTDRLEAGQHDQIGLAKLNARLLAAGTL
+VRRVLTRLDRGELNEDEAAAAKWYTTELAAEVAWWAAELDGDTSMTLDDPEVDGVAHPLD
+SAMREAPGMRISGGTAEMMLETLARLRLDSGAEVRP
+&gt;fig|6666666.279437.peg.1763 Non-ribosomal peptide synthetase
+MAGPAGLEGALAALPEGKRELARLMLAARRPVPAHPAPRSGAGPVPPTALQTRLWRRERT
+HPAVATGSHALRLTGPLDPRRLEEALTGVLRRHEALRTRLVRSTADQPRLHVDGEPVLRL
+TRADLSGFTAQAAAERVALQLTESASTVLDLESGRTSAFRLLRTAPDEHVLILASHLAVF
+DGWSSGVFLADLAAGYREGPEGLTPPELQFPDYADWQHRWLAGPDGTAELTRRRAVFAAD
+PPAPRAPGGFERGHLPVRLARGPVDAALELGAAEGATPFMTLLAALAVVLARRDGRTSVV
+IGTPAAGRFAAPLEGAVGQYTTVVPIRLDLAGGPSFRELLHRTRTAVADALAHQRLPVDV
+LFGNGTPPPYNVLFALHNYPAVPLDLPGIEVGQLPGPPARHLELYSPDPAAALACVGLVE
+RDGEIGGTAEYNRYAAAPEDVRGLLTGIEEVLDRAVAAPASPLTTTRH
+&gt;fig|6666666.279437.peg.1764 non-ribosomal peptide synthetase
+MSDLAERLGRLPQGQRSRLLGRMRNQMTAGVGRRVELKRADHGPRSRSSFQQEQMWFVDK
+LGAGKARNNIALSITLGGPLDRAALHEALNAVVARHQVLHSKLVEIDGVPWQEPVPSFVL
+GVQSTDLSGSEDADRELAELTAGCAAAPFDLAAAPPVRAHLVRLAADRHVLLWVVHHIAW
+DPGSTRIFTEELTTSYAAAAAGRRPEAPRLAVEYADFAAWQRAKLENDEHGRALSAKWRQ
+ILAGAVATEVMPDHPRGPETKGDGRGLKLTLDQKLLDRLTELADAGSTTVFTTLLAAFNA
+LLRHWTRTEDVVVGTASASRPHPDLEQVIGCFVQMITLRTEVTDGLTFRELVTRTAASVM
+DSFTSSELPFEQVVEAVRPVRDPLRHPLFQIEFTSLGRWGTHRAQAADVDFAMDQLHDGA
+AKFDMSFLVGENDGLELSLEYNTSLYRHGTASALLAAFRQVLEQVAENPDLRVGDISLVE
+EPAASRHARELSRGGPVDEAAWTTTLDRSFRERATIHPDAVAVRHGATRLDYAALDRWSE
+AIAHRLRDRGVGHGDPVAVCVARGPAAVAGVLGVLKAGAHYIPVDPAAPAERTRTVLADA
+KVRHALVDGSAQLPVPLELVNTGTAAPVREVPSLALSSTPADLAYVLYTSGSSGTPKGVM
+IEHRSVTHFSRTIARAYEIKAEDRVLQFAPLTFDVSVFEIFTTLLAGGSLVIATDDERRD
+PALLQARMREDAVTVAELPPALLPLLDQAALPDLRLVSVGGEAFPGRLVAEWTAGERRFV
+NGYGPTEATVAVTLMDCTGSYDRNPPIGRPMPGHQAFVLDERLRPVPPGVPGELCVAGPG
+VARGYLGRPDLTAERFADNPYADGPETARLYRTGDLVRWLPGGNLDFLGRTDRQLKVRGH
+RIEPGEVEAVLTGHPSVQQAVVVAQPAAGGERMLAAYVTVEQVGSYASEVADAEGLRAYT
+AVRLPGYMVPVVVVLDELPLTPHGKVDTAALPLPTEQSAQGGTPPRDAVEEQICRDILTP
+LLEWQNPDVEGDFFALGGSSLQATIVVSRVRALFGIDIALADFFGRPTVSGLAELVRAAK
+AEAAGEQDRLLAVFEQIENMSDEEAAALLGSLQQPEGP
+&gt;fig|6666666.279437.peg.1765 Probable non ribosomal peptide synthetase protein
+MSESLAERIAALPKSRRALFQALTGRTGGRAAVREDPEPAPRDPADPPVLSFAQRRLWFI
+DQLQPGSPAYNVPVATRIRGPLDVPALHAALQDIVDRHEVLRTVYTYREGASEALPRVVD
+GFRLPLPLTELPGEEAVRPFYDADAGAPFDLAGAVPLRARLGRLGAEDHVLVLNLHHIVT
+DGWSMRILYTELERAYAARTGAPAEANAPLALQYADFATWQRRRVSGDRLEGLTSFWREE
+LGGAAPVDLPTDRPRPPVFGHEGASRYIDLPPRLIARLREFGKSEGATLYMTMLAGFAAT
+LRRWTGQEDIVVGTSVSGRDHPAFSELIGFFVNTLPLRIRTGGDPGFAELVRATRHTTLQ
+AYAHQELPFDLIVDTLGLPRDPSRPPLTSVMFLLDETPDTAPGLAGLATEPIDFSSHATK
+YDLMISVHDTGTAVRALVEYPTALFDASTVDRLLGHFLTTLEGAVDRPDAPLSALPLLTD
+AERHAALDDWNATRAPFPQDACLHHLFEQHADRRPDAPAVVLGGLGGWNVTYRELEERAN
+RLAHRLAEAGAGPGRTVALCLRRGPGLVTAILAVLKSGGAYVPLDPDYPAERLALLLKDA
+APPIVVSDAELIGRLPVPDGTARVLLDTDRAALAELPATRPDVPVTARDLAYVIFTSGST
+GTPKGIALEHRGVVNNLLDLNRSYGIGPGDSVLALSSPSFDMSVYETLGILAAGGTLVLP
+DPAAAKDPAHWADLVERHGVTVWNSAPALLGLLVDQLEHAGGPRLPKLRTAFLGGDWIPV
+TQPDRIRAFAPGLSFVALGGATEASIHSVEYRVGRVDPQWTKLPYGRPMANQRTYILDPH
+DRLVPVGVPGELHLGGVGLARGYLNRPELTEEKFVHVELEPGRTERLYRTGDLARYGTDG
+TVELLGRTDFRIKLNGLRIEPGEVESALQGRPGVREAVVTARRTAAGSDRLVGYVVPEDG
+ADLDTAALRTALGAVLPPHCVPAELVLLERLPLSPNGKVDRGALPDPRPAAPAADRPAAA
+PAHGDPVALRVAAVWAEVLGVAEVAPDDDFFALGGDSFAAVRAVRAVAAALPDGGAAALR
+VVDLFSNPTPAGLAARTAELGAAGTGAHRLLHRLTPERPPGTTALTLVCFPHGGGDAIAY
+QPLAAQLPPHIELLAVSPPGHDPLRPGPMLPVPEFAELAAEEIARTVRGPYAVYGHCAGV
+VTALETTHVLERLGQRPVALDLAAALPEEDPEYALEMERVSGDDDLVAYLTTMDGFDGVL
+DDRDLSAVLRMVRHDMTEAARFFARTPAGYDRPLATPLTCIIGDADDATEGYEDGYRAWG
+RYAADVELAVIPGGRHYFAKHLPDRLAALLADLHRNGGNHV
+&gt;fig|6666666.279437.peg.1766 major facilitator superfamily MFS_1
+MALGRHSDFNRLWFGQTVSNFGDKISLLALPTLAVVVLDGGALEVGVLGALRFLPFLLLA
+PIAGLVADRVSRRTVMIVADLGRFLALATIPLAFALDSVSMTHIFIVAGVTGCLTTFFEV
+SYQSWLPQLIGTENLIEGNTKLQISRSVAEAVGAGAGGALIQLLGAARAITADAFTFLIS
+LIALLVIRHRDVRERTEERKASAKAEMKEGMRTLFGNPVLRGLFTANVVVNLGAAMGDAL
+LIVYAYKVLDLSPGQVGAAFAVMSVFVIVGAVLSEVVSKSLSVGRLLVITAVVLGAGYIL
+VPTGGAVGGFVGLIVVQAVIGFVSPMFDIHVLSLVQGVTPNEQMGRVSGTALSAVYGALS
+LGYFAGGALGEAVGLTGGLAVAGAVTIIGGLTLLGGPVAKIKEMPGGDDAAEEGSPAADD
+TKVTA
+&gt;fig|6666666.279437.peg.1767 hypothetical protein
+MERRTTERLLRARAQAIGGEVREDSVAAVLGRVLAVQAQDLPAAELGLRARARGLTQEAV
+RRATDTERSAVRGWFMRGTLQLVPAADARWLLALFGPVYLALAARRLRELGLDESLCTRS
+EQLIADAIGAEGPLTRARLTDRLTTLGVEPKGQSAFHLIRRAALAGRICHGPQQGGEATF
+VLLDDWLPATGSLPYTGEAAVRELARRYRAAHGPCDALDFVHWSGLKTTTGRNAWAAVRD
+TGPETPPAPGEPDVRLLPAYDNYLVAYRSRDLSVPAEHERRVWPGGGQIRATVVVDGLAV
+GTWSGGRRGTPVTVEPFPGTEPPSPAVAAGIARESADIARFYS
+&gt;fig|6666666.279437.peg.1768 4&#x27;-phosphopantetheinyl transferase (EC 2.7.8.-)
+MAGLALAGPTGAVLAAAGDVRELLTRTELDRAGALRSAGDRDDFLAAHALVRLCAGRLLG
+RPAQGLTVVQSCGSCDRPHGRPRLAEAPGTGVSLAHTRGWVAAAAADGPVGVDVEAVGAG
+DVDWRTAQAVCTEEELAALRADTHPRRAFLRQWVRKESLVKVGVGTLDEPARLDVPVYGQ
+EPPRWHGWRLLDWGGAEAVGCVAAREEMRLRLLG
+&gt;fig|6666666.279437.peg.1769 iron aquisition yersiniabactin synthesis enzyme (Irp2)
+MTTALVDFNRSDAAFPTTGYPELLAGQAARTPTATALAQGDRSWTYAELEAATNRLAHAL
+IARGAGPGTRIGLCHPRSAEYVLGSLAILKTGAAIVALDPVNPDDRLAAMIADAAPLLVL
+TPAELARRIPEDVPRAEVATAGQGHPDTAPASVTGPETVSHLIYTSGSTGTPKAVLERHG
+ALTNLVHWTARAYGVRPGDRASWMSTPGFAVQIMEWLAYLPAGAAIHIPEAGQAQTPEQI
+RDWLVGEGITHTMLVAALAEPAWGLDWPADTALRILVTTAERVHSWPPVDTPFRVVMTYG
+TTETTNVLSCLDLGAGTDFTSQATSEEVRATRQVPVGVPIANLRVHLLDEDGRPVPEGEV
+GRLHVSGAGVAAGYHGRPELTAAKFHPNFVEGDPHPVLYDTGDLARRREDGAVELLGRSD
+SQVKIRGFRVELGEVETHLARLDGIAEAVVVTQERGPGDKRLIAYVSPAGDTAPDSATVR
+AEVARTLPYYMVPASVVVLPSLPRLPNGKVDRRSLPEPPEGRDGVGAGYEAPRNEVEDGL
+SRLWADAFRTDGVGIHDNFFELGGHSLLAFQLIDEIRRRYGVELSLSDLSTCPTVAELAT
+LVTTERAGGRGSFGGLPAIVPDPAARFEPFPLTESQQALWIGRGGLVELGNVGCHGYFEW
+ESEKLDVPRFEDAWRRLVERHDALRTRVLPDGTQQVFEEIPAYEIPVTDFGGLDEETRAA
+ELADLRERLSHQVLDADAWPLFDVRISLLGGGRARIHLSLDFLVADAWSYFQVLVPDLVT
+YYVEPDAELAPLELTFRDYVLAVGNSLRDSEIYRRSEWYWRDRLATLPPAPELPARPADA
+PELPVRFERRSHVVSPELWTRIQERAHAREVTPSGVLAAAYAEILGKASGQARFTINFPL
+FNRLPLHPQVNALLADTTTTLLLAVEQQDSTFAGRAQGVQRRLWADLEHRYFSGVQVLRE
+LTKLRGSLAPAMPVVMTSLAGHPPQYEETELGAPVYGISQTPQVSLDFQVFEKPEGLTFN
+WDFLPAVYPDGLIDSMFEEFTALLEALGEDEVWERYSPPPGEEGADADTAQERDTGDAWE
+RYWAGIRRTGRGGDVIWDADSGEEFQWLLDQAQRHFRADLPLIDLGCGNGRYSRELAPHY
+PKVVGVDVSVSAIDHAKREAEGVANVDYLAIDMTDAEQAAVLGEGPYNIFVRGVFHVLDT
+EARARLAAVADRLLGDEGTLIVHEPDYSSNSFGYLGFVGGKRGRAEDLVGPLEAAGVRHS
+HRFTRPELAEAFGADGWEIVEDEAIELHAIDPQSDSDALRLPGYYAVLRRRR
+&gt;fig|6666666.279437.peg.1770 putative cytochrome P450 hydroxylase
+MEIDLLDPGPFGRNDFWPTFTWLRANSPVHWHPEPGSEDGGFWALSRHRDIMKVYADSDT
+FLSARGMRLGSDPAAVAAVAQRMLIVSDVPHHTRLKRALGQAFGPQQMPRLEALVEQVVA
+DLVTEAAERDELDFIDLAKQLPNRVVCAILGIPRADWAWIGALTTDAFDSPDEAVRSSAH
+SEIFLYFIELLAERRARPGDDLVSQIAHDTLVDEGDGGERPLSDHEIVFNLNGVLSGANE
+TTRYSAAGAVHMFAEHPDQWRLLRGLGPDGIAPAVEEILRWTTPGVHALRTAAHDTEING
+IPVAAGARVTLWNVSANRDEDVFADPHSFRVDRRPNRHVAFGHGRHLCLGARLARFELGA
+LLTEMLAVLDGFELTGPATFNSSNFTWGINSLPVRLLRSRAFAK</pre></article></details></section>
+<footer class="cite"><h2>How to cite</h2><p class="hint">CORASON is the method of Navarro-Muñoz <i>et al.</i> Cite the article — this page is only a rendering of one run of it.</p><blockquote id="citation-text">Navarro-Muñoz, J. C. et al. A computational framework to explore large-scale biosynthetic diversity. Nat. Chem. Biol. 16, 60–68 (2020).</blockquote><p><a href="https://doi.org/10.1038/s41589-019-0400-9" target="_blank" rel="noopener noreferrer">doi:10.1038/s41589-019-0400-9</a></p><div class="cite-actions"><button class="copy" type="button" data-copy="citation-text">Copy citation</button><button class="copy" type="button" data-copy="bibtex-text">Copy BibTeX</button></div><details class="bibtex"><summary>BibTeX</summary><pre id="bibtex-text">@article{navarromunoz2020computational,
+  title   = {A computational framework to explore large-scale biosynthetic diversity},
+  author  = {Navarro-Muñoz, Jorge C. and Selem-Mojica, Nelly and Mullowney, Michael W.
+             and Kautsar, Satria A. and Tryon, James H. and Parkinson, Elizabeth I.
+             and De Los Santos, Emmanuel L. C. and Yeong, Marley and Cruz-Morales, Pablo
+             and Abubucker, Sahar and Roeters, Arne and Lokhorst, Wouter
+             and Fernandez-Guerra, Antonio and Cappelini, Luciana Teresa Dias
+             and Goering, Anthony W. and Thomson, Regan J. and Metcalf, William W.
+             and Kelleher, Neil L. and Barona-Gomez, Francisco and Medema, Marnix H.},
+  journal = {Nature Chemical Biology},
+  volume  = {16},
+  number  = {1},
+  pages   = {60--68},
+  year    = {2020},
+  doi     = {10.1038/s41589-019-0400-9},
+}</pre></details><p class="hint">Figure produced with CORASON 0.1.0, a Python reimplementation of the original Perl.</p></footer>
+</main>
+<script>
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.theme-btn'));
+
+  function theme(choice) {
+    if (choice === 'auto') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', choice);
+    try {
+      if (choice === 'auto') localStorage.removeItem('corason-theme');
+      else localStorage.setItem('corason-theme', choice);
+    } catch (e) { /* storage denied: the choice lasts for this page view only */ }
+    buttons.forEach(function (button) {
+      button.setAttribute('aria-pressed',
+        String(button.getAttribute('data-theme-choice') === choice));
+    });
+  }
+
+  theme(root.getAttribute('data-theme') || 'auto');
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      theme(button.getAttribute('data-theme-choice'));
+    });
+  });
+})();
+
+(function () {
+  // navigator.clipboard needs a secure context. file:// counts in current browsers, but
+  // not in every one a lab still runs, hence the execCommand fallback.
+  function fallback(text) {
+    var box = document.createElement('textarea');
+    box.value = text;
+    box.setAttribute('readonly', '');
+    box.style.position = 'fixed';
+    box.style.opacity = '0';
+    document.body.appendChild(box);
+    box.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(box);
+    return ok;
+  }
+
+  function flash(button, message) {
+    if (button.dataset.busy) return;
+    var original = button.textContent;
+    button.dataset.busy = '1';
+    button.textContent = message;
+    setTimeout(function () {
+      button.textContent = original;
+      delete button.dataset.busy;
+    }, 1400);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.copy'), function (button) {
+    button.addEventListener('click', function () {
+      var source = document.getElementById(button.getAttribute('data-copy'));
+      if (!source) return;
+      var text = source.textContent.trim();
+      var ok = function () { flash(button, 'Copied'); };
+      var no = function () { flash(button, fallback(text) ? 'Copied' : 'Press Ctrl+C'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok, no);
+      } else {
+        no();
+      }
+    });
+  });
+})();
+
+(function () {
+  var figure = document.getElementById('figure');
+  var tooltip = document.getElementById('tooltip');
+  if (!figure) return;
+  var genes = Array.prototype.slice.call(figure.querySelectorAll('.gene'));
+  var swatches = Array.prototype.slice.call(document.querySelectorAll('.swatch'));
+  var selected = null;
+
+  function select(family) {
+    selected = (family && family === selected) ? null : family;
+    figure.classList.toggle('has-selection', selected !== null);
+    genes.forEach(function (gene) {
+      gene.classList.toggle('match', selected !== null &&
+        gene.getAttribute('data-family') === selected);
+    });
+    swatches.forEach(function (swatch) {
+      swatch.setAttribute('aria-pressed',
+        String(selected !== null && swatch.getAttribute('data-family') === selected));
+    });
+  }
+
+  function describe(gene) {
+    var d = function (name) { return gene.getAttribute('data-' + name); };
+    var family = d('family');
+    var lines = [
+      '<b>' + (d('product') || 'unnamed product') + '</b>',
+      '<span class="dim">' + d('gene') + '</span>',
+      d('organism') + ' · ' + d('contig'),
+      d('start') + '..' + d('end') + ' (' + d('strand') + ')'
+    ];
+    if (family) {
+      lines.push('family ' + family + ' · ' + d('identity') +
+        '% identity to the reference');
+    } else {
+      lines.push('<span class="dim">no homolog in the reference cluster</span>');
+    }
+    if (d('anchor')) lines.push('<span class="dim">the query\'s homolog</span>');
+    return lines.join('<br>');
+  }
+
+  function place(event) {
+    var pad = 14;
+    var box = tooltip.getBoundingClientRect();
+    var x = event.clientX + pad;
+    var y = event.clientY + pad;
+    if (x + box.width > window.innerWidth) x = event.clientX - box.width - pad;
+    if (y + box.height > window.innerHeight) y = event.clientY - box.height - pad;
+    tooltip.style.left = Math.max(0, x) + 'px';
+    tooltip.style.top = Math.max(0, y) + 'px';
+  }
+
+  // One copy of the residues lives in the FASTA appendix; index it rather than duplicate.
+  var sequences = {};
+  Array.prototype.forEach.call(document.querySelectorAll('.sequences pre.fasta'),
+    function (block) {
+      var id = null;
+      var buffer = [];
+      block.textContent.split('\n').forEach(function (line) {
+        if (line.charAt(0) === '>') {
+          if (id) sequences[id] = buffer.join('');
+          id = line.slice(1).split(' ')[0];
+          buffer = [];
+        } else if (line) {
+          buffer.push(line);
+        }
+      });
+      if (id) sequences[id] = buffer.join('');
+    });
+
+  var panel = document.getElementById('inspector');
+  var close = document.getElementById('inspector-close');
+
+  function wrap(sequence) {
+    var lines = [];
+    for (var i = 0; i < sequence.length; i += 60) lines.push(sequence.slice(i, i + 60));
+    return lines.join('\n');
+  }
+
+  function inspect(gene) {
+    if (!panel) return;
+    var d = function (name) { return gene.getAttribute('data-' + name); };
+    var id = d('gene');
+    var sequence = sequences[id] || '';
+    var family = d('family');
+
+    var meta = [id, d('organism'), d('contig'),
+      d('start') + '..' + d('end') + ' (' + d('strand') + ')'];
+    if (sequence) meta.push(sequence.length + ' aa');
+    meta.push(family
+      ? 'family ' + family + ' · ' + d('identity') + '% identity to the reference'
+      : 'no homolog in the reference cluster');
+    if (d('anchor')) meta.push("the query's homolog");
+
+    document.getElementById('inspector-product').textContent =
+      d('product') || 'unnamed product';
+    document.getElementById('inspector-meta').textContent = meta.join(' · ');
+    document.getElementById('inspector-seq').textContent =
+      sequence ? wrap(sequence) : 'no translation for this gene';
+    document.getElementById('inspector-raw').textContent = sequence;
+    document.getElementById('inspector-fasta').textContent =
+      '>' + id + ' ' + (d('product') || '') + '\n' + wrap(sequence);
+    panel.hidden = false;
+  }
+
+  if (close) close.addEventListener('click', function () { panel.hidden = true; });
+
+  genes.forEach(function (gene) {
+    gene.addEventListener('mouseenter', function (event) {
+      tooltip.innerHTML = describe(gene);
+      tooltip.hidden = false;
+      place(event);
+    });
+    gene.addEventListener('mousemove', place);
+    gene.addEventListener('mouseleave', function () { tooltip.hidden = true; });
+    gene.addEventListener('click', function () {
+      // Click still means "highlight this family" -- the question the figure exists to
+      // answer. Inspecting the gene is additive, not a replacement.
+      select(gene.getAttribute('data-family') || null);
+      inspect(gene);
+    });
+  });
+
+  swatches.forEach(function (swatch) {
+    swatch.addEventListener('click', function () {
+      select(swatch.getAttribute('data-family'));
+    });
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    select(null);
+    if (panel) panel.hidden = true;
+  });
+})();
+</script>
+</body>
+</html>

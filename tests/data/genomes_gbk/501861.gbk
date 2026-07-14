@@ -1,0 +1,71 @@
+LOCUS       JNXV01001027            2031 bp    DNA     linear   BCT 01-JAN-1980
+DEFINITION  Streptomyces flavotricini JNXV01 contig JNXV01001027.1.
+ACCESSION   JNXV01001027
+VERSION     JNXV01001027.1
+KEYWORDS    .
+SOURCE      Streptomyces flavotricini JNXV01
+  ORGANISM  Streptomyces flavotricini JNXV01
+            .
+FEATURES             Location/Qualifiers
+     CDS             1..282
+                     /locus_tag="fig|6666666.279332.peg.5411"
+                     /product="hypothetical protein"
+                     /translation="MAGLLARLDAVRWAVGDAARDLDEGRLTPGEAAGLIALTAETTLD
+                     VTRDAVHLHGASGLVRDGLVAGCYRRAAWEALRCGRPAQLWDIAAHTP"
+                     /transl_table=11
+     CDS             complement(353..934)
+                     /locus_tag="fig|6666666.279332.peg.5412"
+                     /product="GCN5-related N-acetyltransferase"
+                     /translation="MSLEVRPATADLWDDVRKVLQPKPSAHTCWCMAWRLSTGDYGRMT
+                     AQERGEHLRTLTEKADPPPGVLGFLDGEVAGWCNVAPRRQLDRLTSSKTITPVDDVPVW
+                     SVTCFVVRKEFRGKGVASGLLEGAVEHARENGAPAVEGYPVDPEGGRVNPTLAYVGTMD
+                     MFERAGFRRIQRTEAKSDKRHRWIVRRDLV"
+                     /transl_table=11
+     CDS             complement(985..2031)
+                     /locus_tag="fig|6666666.279332.peg.5413"
+                     /product="Low-specificity L-threonine aldolase (EC
+                     4.1.2.48)"
+                     /translation="MTTVGCGVADLRSDTVTRPGPGMRAAMAGAEVGDDLFGEDPTVRA
+                     LEERVAGLFGFPAALFTPSGVMANQIALQLLVAPGEELVCDAEAHVLAHEEASPARYGG
+                     IQTRTVTAERGVVTPELLAGVLRRGNAYTLGTRAVEVEQTHTRAGGTVHPLGTLRAVRE
+                     LTSGAGVAVHMDGARIWNAMAATGTQAARYGETADSLSVCLSKGLGAPVGSVLLLRSEH
+                     LPRARKLRHGLGGGMRQSGILAAAGLYALDHHVERIAEDHENAALLAAGLRDAGFAVRP
+                     PETNIVLVRVPGADEVVVRAAQEGVLVTAPDPDTVRLVTHLDAGRKACRRAVEVLTAVM
+                     ADVVAAGA"
+                     /transl_table=11
+ORIGIN
+        1 gtggccgggc tcctggcccg gctcgacgcc gtccgctggg ccgtcggtga cgccgcccgc
+       61 gacctcgacg agggccggct caccccgggc gaggcggcgg ggctcatcgc cctcaccgcc
+      121 gagaccaccc tcgacgtgac ccgtgacgcg gtgcacctgc acggagcctc cggactcgta
+      181 cgggacggcc tggtggccgg ctgctaccgg cgcgcggcct gggaggccct gcgctgcggg
+      241 cgccccgccc agctgtggga catcgcggcc cacaccccct gannnnnnnn nnnnnnnnnn
+      301 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nntcagacca
+      361 ggtcgcggcg cacgatccag cggtgccgct tgtcgctctt ggcctcggtg cgctggatcc
+      421 ggcggaagcc ggcccgctcg aacatgtcca tcgtcccgac gtaggcgagg gtcgggttca
+      481 cccggccgcc ctcgggatcc accggatagc cctcgacggc gggtgcgccg ttctcccggg
+      541 cgtgctcgac ggccccctcc agcagacccg aggcgacccc cttgccgcgg aactccttgc
+      601 gcacgacgaa acaggtcacc gaccacacgg gcacgtcgtc caccggcgtg atggtcttgg
+      661 acgaggtgag ccggtcgagc tggcggcgcg gtgccacgtt gcaccagccg gccacctcgc
+      721 cgtccaggaa accgaggacc cccggcggag ggtccgcttt ctcggtgagg gtgcgcaggt
+      781 gctcgccccg ctcctgcgcg gtcatccgcc cgtagtcgcc ggtggacagc cgccacgcca
+      841 tgcaccagca cgtgtgcgcg ctcggcttcg gctggagcac cttgcggacg tcgtcccaca
+      901 gatccgccgt ggcgggccgg acttctaaac tcatnnnnnn nnnnnnnnnn nnnnnnnnnn
+      961 nnnnnnnnnn nnnnnnnnnn nnnntcacgc accggcggcg acgacatctg ccatgacggc
+     1021 ggtcagcacc tcgacggcgc gccgacacgc cttgcgtcct gcgtccagat gggtgaccag
+     1081 ccggacggtg tccgggtccg gggcggtcac cagcactcct tcctgtgcgg cccgcacgac
+     1141 gacctcgtcg gcgcccggca ccctgacgag gacgatgttg gtctcgggcg ggcgcacggc
+     1201 gaaacccgcg tcccgcagcc ccgccgccag cagcgcggcg ttctcgtggt cctccgcgat
+     1261 ccgctccaca tggtggtcca gggcgtacag ccccgcagcg gccaggatgc ccgactgccg
+     1321 catgccgccg cccagcccgt gccgcagctt ccgcgccctg ggcaggtgtt cggaccgcag
+     1381 caggagcacc gaaccgaccg gcgcccccag ccccttcgac aggcacacgg acagcgaatc
+     1441 cgccgtctcc ccgtaccgcg cggcctgagt cccggtcgcg gccatcgcgt tccagatccg
+     1501 ggcgccgtcc atgtggaccg ccacccccgc acccgacgtc agctcgcgca ccgcccgcag
+     1561 cgtccccagt ggatggacgg tgccgccggc ccgggtgtgg gtctgctcca cctccaccgc
+     1621 gcgcgtgccc agcgtgtacg cgttcccccg ccggagcacc cccgccagca gctcaggggt
+     1681 gaccaccccc cgctcggccg tcactgtacg ggtctggatc ccgccgtagc gggccgggga
+     1741 ggcctcctcg tgggccagga cgtgcgcctc ggcgtcgcac accagctcct cgcccggagc
+     1801 gacgaggagc tggagcgcga tctggttggc catcaccccc gacggtgtga acagcgccgc
+     1861 cggaaagccg aagagcccgg cgacgcgctc ctccagggcg cggacggtcg gatcctcccc
+     1921 gaagaggtcg tcgccgacct ccgcgccggc catcgcggcc cgcatcccgg gacccggccg
+     1981 ggtcaccgtg tcactgcgca ggtcggcgac accgcagcca actgtggtca t
+//

@@ -1,0 +1,17 @@
+# CORASON — Python dependencies.
+#
+# Everything here is a pure-`pip install` wheel. The alignment and trimming
+# steps run in-process (pyfamsa / pytrimal), so no MUSCLE or Gblocks binary is
+# needed.
+#
+# External binaries are NOT listed here. See docs/installation.md:
+#   BLAST+   required        (makeblastdb, blastp)
+#   FastTree recommended     (else --tree nj, which is pure Python)
+
+biopython>=1.83     # GenBank parsing, Phylo, GenBank writing
+pyfamsa>=0.7        # in-process multiple sequence alignment (FAMSA)
+pytrimal>=0.8       # in-process alignment trimming (trimAl)
+networkx>=3.0       # reciprocal-best-hit graph, orthogroup components
+pydantic>=2.0       # RunParams / CorasonResult validation + JSON serialization
+typer>=0.12         # command-line interface
+rich>=13.0          # structured console feedback

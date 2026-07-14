@@ -1,0 +1,55 @@
+# Optional conda environment for CORASON.
+#
+# You do NOT need this. `pip install -r requirements.txt` plus BLAST+ is a complete
+# installation -- alignment and trimming run in-process, and `--tree nj` replaces
+# FastTree. See docs/installation.md.
+#
+# Use this file when you want:
+#   * BLAST+ and FastTree installed for you, rather than by hand;
+#   * `--preset legacy` (MUSCLE + Gblocks), to compare against a historical Perl run.
+#
+#   conda env create -f environment.yml
+#   conda activate corason
+#   pip install -e .
+#
+# The Perl's own corason.yml pinned no versions at all, which is why the committed
+# CoreCluster.pl -- calling `muscle -align`, a MUSCLE v5 flag -- cannot run against the
+# MUSCLE the environment resolves to. Every binary here is pinned to a major version.
+
+name: corason
+channels:
+  - conda-forge
+  - bioconda
+
+dependencies:
+  - python >=3.10
+
+  # -- required ---------------------------------------------------------------
+  - blast >=2.13            # makeblastdb, blastp
+
+  # -- recommended ------------------------------------------------------------
+  - fasttree >=2.1          # approximately-maximum-likelihood trees.
+                            # Omit it and pass `--tree nj` for the pure-Python path.
+
+  # -- only for `--preset legacy` ---------------------------------------------
+  # MUSCLE v3 and v5 take incompatible command lines. CORASON detects the version and
+  # adapts, but pinning avoids the question. Gblocks is a 2002 binary that exits
+  # non-zero on success and hangs on any malformed invocation; every call it receives
+  # carries a deadline.
+  - muscle >=3.8,<4         # `--aligner muscle`
+  - gblocks >=0.91          # `--trim gblocks`
+
+  # -- optional ---------------------------------------------------------------
+  # - diamond >=2.1         # `--search diamond`, for very large genome sets
+
+  # -- Python side ------------------------------------------------------------
+  # Kept identical to requirements.txt rather than duplicated, so the two cannot drift.
+  # The path is relative to the working directory, so run `conda env create` from the
+  # repository root.
+  #
+  # No upper bound on Python: pyfamsa ships a cp311-abi3 wheel (forward-compatible) and
+  # pytrimal ships explicit wheels through cp314, so a fresh 3.14 environment installs
+  # from wheels rather than compiling.
+  - pip
+  - pip:
+      - -r requirements.txt

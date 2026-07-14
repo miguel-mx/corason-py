@@ -1,0 +1,48 @@
+{
+  "version": "0.1.0",
+  "params": {
+    "query": "ctg2_515.query",
+    "genomes": [
+      "GENOMES"
+    ],
+    "reference": "501926",
+    "out": "results",
+    "names": "Example.Ids",
+    "evalue": 1e-15,
+    "min_bitscore": 0.0,
+    "radius": 10,
+    "e_cluster": 0.001,
+    "e_core": 0.001,
+    "core_fraction": 1.0,
+    "min_shared_families": 2,
+    "search": "blast",
+    "aligner": "pyfamsa",
+    "trim": "trimal",
+    "trim_method": "automated1",
+    "tree": "fasttree",
+    "threads": 1,
+    "keep_work": false
+  },
+  "backends": {
+    "search": {
+      "name": "BLAST+",
+      "version": "2.12.0+",
+      "location": "/home/ccmunam/miniconda3/envs/corason-py/bin/blastp"
+    },
+    "aligner": {
+      "name": "pyfamsa",
+      "version": "0.7.0",
+      "location": "in-process"
+    },
+    "trimmer": {
+      "name": "pytrimal (automated1)",
+      "version": "0.8.5",
+      "location": "in-process"
+    },
+    "tree": {
+      "name": "FastTree",
+      "version": "2.2.0",
+      "location": "/home/ccmunam/miniconda3/envs/corason-py/bin/FastTree"
+    }
+  }
+}

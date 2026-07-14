@@ -1,0 +1,84 @@
+LOCUS       501861__fig_6666666.    2031 bp    DNA     linear   BCT 01-JAN-1980
+DEFINITION  Streptomyces flavotricini JNXV01 JNXV01001027.1 CORASON cluster.
+ACCESSION   501861__fig_6666666.
+VERSION     501861__fig_6666666.
+KEYWORDS    .
+SOURCE      Streptomyces flavotricini JNXV01
+  ORGANISM  Streptomyces flavotricini JNXV01
+            .
+COMMENT     nucleotide sequence not retained by CORASON; positions are true
+            offsets within this cluster, bases are placeholders
+FEATURES             Location/Qualifiers
+     source          1..2031
+                     /organism="Streptomyces flavotricini JNXV01"
+                     /mol_type="genomic DNA"
+                     /note="nucleotide sequence not retained by CORASON;
+                     positions are true offsets within this cluster, bases are
+                     placeholders"
+                     /note="source contig JNXV01001027.1 29..2059"
+     CDS             1..282
+                     /locus_tag="fig|6666666.279332.peg.5411"
+                     /product="hypothetical protein"
+                     /translation="MAGLLARLDAVRWAVGDAARDLDEGRLTPGEAAGLIALTAETTLD
+                     VTRDAVHLHGASGLVRDGLVAGCYRRAAWEALRCGRPAQLWDIAAHTP"
+                     /note="CORASON gene family 5"
+                     /note="97.8% identity to the reference cluster"
+     CDS             complement(353..934)
+                     /locus_tag="fig|6666666.279332.peg.5412"
+                     /product="GCN5-related N-acetyltransferase"
+                     /translation="MSLEVRPATADLWDDVRKVLQPKPSAHTCWCMAWRLSTGDYGRMT
+                     AQERGEHLRTLTEKADPPPGVLGFLDGEVAGWCNVAPRRQLDRLTSSKTITPVDDVPVW
+                     SVTCFVVRKEFRGKGVASGLLEGAVEHARENGAPAVEGYPVDPEGGRVNPTLAYVGTMD
+                     MFERAGFRRIQRTEAKSDKRHRWIVRRDLV"
+                     /note="CORASON gene family 6"
+                     /note="97.4% identity to the reference cluster"
+                     /note="query homolog; this cluster is centred on it"
+     CDS             complement(985..2031)
+                     /locus_tag="fig|6666666.279332.peg.5413"
+                     /product="Low-specificity L-threonine aldolase (EC
+                     4.1.2.48)"
+                     /translation="MTTVGCGVADLRSDTVTRPGPGMRAAMAGAEVGDDLFGEDPTVRA
+                     LEERVAGLFGFPAALFTPSGVMANQIALQLLVAPGEELVCDAEAHVLAHEEASPARYGG
+                     IQTRTVTAERGVVTPELLAGVLRRGNAYTLGTRAVEVEQTHTRAGGTVHPLGTLRAVRE
+                     LTSGAGVAVHMDGARIWNAMAATGTQAARYGETADSLSVCLSKGLGAPVGSVLLLRSEH
+                     LPRARKLRHGLGGGMRQSGILAAAGLYALDHHVERIAEDHENAALLAAGLRDAGFAVRP
+                     PETNIVLVRVPGADEVVVRAAQEGVLVTAPDPDTVRLVTHLDAGRKACRRAVEVLTAVM
+                     ADVVAAGA"
+                     /note="CORASON gene family 7"
+                     /note="95.4% identity to the reference cluster"
+ORIGIN
+        1 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+       61 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      121 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      181 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      241 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      301 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      361 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      421 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      481 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      541 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      601 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      661 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      721 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      781 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      841 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      901 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+      961 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1021 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1081 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1141 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1201 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1261 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1321 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1381 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1441 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1501 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1561 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1621 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1681 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1741 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1801 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1861 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1921 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn
+     1981 nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnnnnn n
+//

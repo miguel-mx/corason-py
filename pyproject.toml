@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "corason"
+version = "0.1.0"
+description = "CORe Analysis of Syntenic Orthologs to prioritize Natural Product Biosynthetic Gene Clusters"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
+
+dependencies = [
+    "biopython>=1.83",
+    "pyfamsa>=0.7",
+    "pytrimal>=0.8",
+    "networkx>=3.0",
+    "pydantic>=2.0",
+    "typer>=0.12",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+corason = "corason.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/corason"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
